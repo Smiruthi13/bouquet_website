@@ -40,7 +40,7 @@ export const AuthModal = ({ isOpen, onClose, onAuthSuccess, initialMode = 'signi
         if (data?.user?.identities?.length === 0) {
           setErrorMsg('An account with this email already exists. Please sign in instead.');
         } else if (data?.session) {
-          setSuccessMsg('Account created successfully! Welcome to BLOOMÉ.');
+          setSuccessMsg('Account created successfully! Welcome to Petal & Crumb.');
           setTimeout(() => {
             onAuthSuccess(data.user);
             onClose();
@@ -128,15 +128,15 @@ export const AuthModal = ({ isOpen, onClose, onAuthSuccess, initialMode = 'signi
             🌸
           </div>
           <span className="section-label" style={{ display: 'block', margin: '0 auto 6px' }}>
-            {mode === 'signin' ? 'Patron Concierge' : 'Join Our Atelier'}
+            {mode === 'signin' ? 'Studio Sign In' : 'Join Our Atelier'}
           </span>
           <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.75rem', color: 'var(--color-burgundy)', margin: 0 }}>
-            {mode === 'signin' ? 'Sign in to BLOOMÉ' : 'Create an Account'}
+            {mode === 'signin' ? 'Sign in to Petal & Crumb' : 'Create an Account'}
           </h3>
           <p style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', marginTop: '6px' }}>
             {mode === 'signin' 
-              ? 'Access saved bouquets, bespoke orders and exclusive drops'
-              : 'Unlock 15% off your first order & track personalized gifts'}
+              ? 'Access your saved bouquets, custom cakes, and recipient links'
+              : 'Save personal creations, track recipient links and manage gifts'}
           </p>
         </div>
 
