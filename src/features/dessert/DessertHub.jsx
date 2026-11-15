@@ -15,7 +15,7 @@ export const DessertHub = () => {
           What would you love to bake?
         </h1>
         <p style={{ fontSize: '1.05rem', color: '#6B6162', maxWidth: '580px', margin: '12px auto 48px', lineHeight: '1.6' }}>
-          Every dessert is an interactive work of art. Layer your favorite sponges, frostings, toppings, custom piped wishes, and nestle them in a celebratory hamper.
+          Every dessert is an interactive work of art. Layer your favorite sponges, frostings, toppings, custom piped wishes, and present them on a luxury pedestal stand or tiered platter.
         </p>
 
         {/* The Two Main Dessert Selection Cards */}
@@ -122,10 +122,10 @@ export const DessertHub = () => {
                 🧁
               </div>
               <h3 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.8rem', color: '#561D2B' }}>
-                Artisanal Cupcake Box
+                Tiered Cupcake Stand
               </h3>
               <p style={{ fontSize: '0.92rem', color: '#6B6162', lineHeight: '1.5', marginTop: '10px' }}>
-                Bake a single treat or curate an artisanal gift box of 2, 4, 6, or 12 cupcakes. Customize swirl or rosette piping, liners, individual toppings, and sweet letter.
+                Bake a single treat on a pedestal or curate an artisanal tiered stand of 1, 3, 6, or 12 cupcakes. Customize swirl or rosette piping, liners, individual toppings, and sweet letter.
               </p>
             </div>
 
@@ -143,7 +143,7 @@ export const DessertHub = () => {
                   fontSize: '0.92rem',
                 }}
               >
-                <span>Curate Cupcakes</span>
+                <span>Design Cupcake Stand</span>
                 <ArrowRight size={16} />
               </span>
             </div>

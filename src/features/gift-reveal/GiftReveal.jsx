@@ -288,16 +288,66 @@ export const GiftReveal = ({ slug }) => {
     );
   }
 
-  if (giftState === 'disabled' || giftState === 'expired' || giftState === 'not_found' || !giftData) {
+  if (giftState === 'network_error') {
+    return (
+      <div style={{ minHeight: '100vh', background: '#FAF7F2', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
+        <div style={{ maxWidth: '440px', background: '#FFFFFF', padding: '40px 32px', borderRadius: '24px', textAlign: 'center', border: '1px solid #EADBCC', boxShadow: '0 16px 40px rgba(86,29,43,0.06)' }}>
+          <span style={{ fontSize: '3rem' }}>📡</span>
+          <h2 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.8rem', color: '#561D2B', marginTop: '12px' }}>
+            Connection Error
+          </h2>
+          <p style={{ color: '#6B6162', fontSize: '0.9rem', marginTop: '10px', lineHeight: '1.5' }}>
+            We could not reach the gift server to load this surprise. Please check your internet connection or retry.
+          </p>
+          <button
+            type="button"
+            onClick={() => loadGift()}
+            style={{
+              marginTop: '20px',
+              background: '#561D2B',
+              color: '#FAF7F2',
+              border: 'none',
+              padding: '10px 24px',
+              borderRadius: '50px',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            Retry Connection
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (giftState === 'disabled' || giftState === 'expired' || giftState === 'not_found' || giftState === 'invalid_link' || !giftData) {
+    const title =
+      giftState === 'disabled'
+        ? 'Gift Unavailable'
+        : giftState === 'expired'
+        ? 'Gift Expired'
+        : giftState === 'invalid_link'
+        ? 'Invalid Link'
+        : 'Gift Not Found';
+
+    const desc =
+      giftState === 'disabled'
+        ? 'This gift has been temporarily disabled by its creator.'
+        : giftState === 'expired'
+        ? 'This thoughtful gift was set to expire and is no longer available.'
+        : giftState === 'invalid_link'
+        ? 'The link provided was empty or malformed.'
+        : 'This gift does not exist in our studio registry. Please check the slug or ask the creator for a fresh link.';
+
     return (
       <div style={{ minHeight: '100vh', background: '#FAF7F2', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
         <div style={{ maxWidth: '440px', background: '#FFFFFF', padding: '40px 32px', borderRadius: '24px', textAlign: 'center', border: '1px solid #EADBCC' }}>
           <span style={{ fontSize: '3rem' }}>🌸</span>
           <h2 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.8rem', color: '#561D2B', marginTop: '12px' }}>
-            {giftState === 'disabled' ? 'Gift Unavailable' : giftState === 'expired' ? 'Gift Expired' : 'Gift Not Found'}
+            {title}
           </h2>
           <p style={{ color: '#6B6162', fontSize: '0.9rem', marginTop: '10px' }}>
-            This little gift is no longer available or the link was mistyped.
+            {desc}
           </p>
           <button
             type="button"
@@ -461,7 +511,11 @@ export const GiftReveal = ({ slug }) => {
                 Handcrafted Just For You
               </span>
               <h2 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '2.4rem', color: '#561D2B', marginTop: '4px' }}>
-                {isBouquet ? 'Your Blooming Bouquet' : 'Your Celebration Hamper'}
+                {isBouquet
+                  ? 'Your Blooming Bouquet'
+                  : configuration.dessertType === 'cake'
+                  ? 'Your Handcrafted Cake'
+                  : 'Your Tiered Cupcake Stand'}
               </h2>
             </div>
 

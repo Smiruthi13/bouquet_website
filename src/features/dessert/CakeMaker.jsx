@@ -22,7 +22,7 @@ const CAKE_STEPS = [
   { id: 1, name: 'Cake Style' },
   { id: 2, name: 'Sponge & Cream' },
   { id: 3, name: 'Toppings & Icing' },
-  { id: 4, name: 'Hamper Gift Box' },
+  { id: 4, name: 'Presentation & Stand' },
   { id: 5, name: 'Sweet Letter' },
   { id: 6, name: 'Preview & Share' },
 ];
@@ -46,13 +46,14 @@ export const CakeMaker = () => {
   });
   const [candleCount, setCandleCount] = useState(3);
   const [candlesLit, setCandlesLit] = useState(true);
+  const [glassDome, setGlassDome] = useState(false);
 
-  // Hamper Customization State
+  // Presentation Stand Customization State (No Boxes)
   const [hamperConfig, setHamperConfig] = useState({
-    styleId: 'birthday_hamper',
-    boxColor: '#B59271',
+    styleId: 'pedestal_stand',
+    standColor: '#F8F6F0',
     topperText: 'Happy Birthday! 🎂',
-    decorations: ['paper_shreds', 'fairy_lights'],
+    decorations: ['silk_ribbon', 'fairy_lights', 'floral_garnish'],
   });
 
   // Sweet Letter State
@@ -255,7 +256,7 @@ export const CakeMaker = () => {
               }}
             >
               {currentStep === 4 ? (
-                /* Hamper View with Nested Cake */
+                /* Stand Presentation View with Nested Cake */
                 <HamperScene
                   hamperConfig={hamperConfig}
                   dessertType="cake"
@@ -271,7 +272,7 @@ export const CakeMaker = () => {
                   scale={0.95}
                 />
               ) : (
-                /* Pure Cake View */
+                /* Pure Cake View on Pedestal Stand */
                 <LayeredCakeScene
                   styleId={styleId}
                   spongeId={spongeId}
@@ -281,6 +282,8 @@ export const CakeMaker = () => {
                   candleCount={candleCount}
                   candlesLit={candlesLit}
                   onBlowCandles={() => setCandlesLit(prev => !prev)}
+                  glassDome={glassDome}
+                  onToggleGlassDome={() => setGlassDome(g => !g)}
                   scale={1}
                 />
               )}
@@ -526,20 +529,20 @@ export const CakeMaker = () => {
                 </div>
               )}
 
-              {/* STEP 4: HAMPER PRESENTATION */}
+              {/* STEP 4: PRESENTATION STAND & ACCENTS (NO BOXES) */}
               {currentStep === 4 && (
                 <div>
                   <h3 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.6rem', color: '#561D2B' }}>
-                    4. Hamper Presentation Chest
+                    4. Presentation Stand & Accents
                   </h3>
                   <p style={{ fontSize: '0.88rem', color: '#6B6162', marginBottom: '20px' }}>
-                    Nestle your cake inside a luxury celebratory gift box with crinkle shred paper and toppers.
+                    Present your cake on a sculpted porcelain pedestal or marble serving platter with silk ribbon and custom topper. (No boxes)
                   </p>
 
-                  {/* Hamper Styles */}
+                  {/* Presentation Stand Styles */}
                   <div style={{ marginBottom: '20px' }}>
                     <label style={{ fontSize: '0.85rem', fontWeight: 700, color: '#3D271D', display: 'block', marginBottom: '8px' }}>
-                      Presentation Style
+                      Stand & Platter Style
                     </label>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '10px' }}>
                       {HAMPER_CONFIG.styles.map((s) => (
@@ -561,24 +564,24 @@ export const CakeMaker = () => {
                     </div>
                   </div>
 
-                  {/* Box Colors */}
+                  {/* Stand Finishes / Colors */}
                   <div style={{ marginBottom: '20px' }}>
                     <label style={{ fontSize: '0.85rem', fontWeight: 700, color: '#3D271D', display: 'block', marginBottom: '8px' }}>
-                      Hamper Box Color
+                      Stand Finish & Marble Tone
                     </label>
                     <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                      {HAMPER_CONFIG.boxColors.map((b) => (
+                      {HAMPER_CONFIG.standColors.map((b) => (
                         <div
                           key={b.id}
-                          onClick={() => setHamperConfig(prev => ({ ...prev, boxColor: b.color }))}
+                          onClick={() => setHamperConfig(prev => ({ ...prev, standColor: b.color, boxColor: b.color }))}
                           style={{
                             display: 'flex',
                             alignItems: 'center',
                             gap: '8px',
                             padding: '6px 14px',
                             borderRadius: '20px',
-                            background: hamperConfig.boxColor === b.color ? '#FAF4EB' : '#FFFFFF',
-                            border: hamperConfig.boxColor === b.color ? '2px solid #561D2B' : '1px solid #DFD5C6',
+                            background: (hamperConfig.standColor === b.color || hamperConfig.boxColor === b.color) ? '#FAF4EB' : '#FFFFFF',
+                            border: (hamperConfig.standColor === b.color || hamperConfig.boxColor === b.color) ? '2px solid #561D2B' : '1px solid #DFD5C6',
                             cursor: 'pointer',
                             fontSize: '0.8rem',
                           }}
@@ -593,7 +596,7 @@ export const CakeMaker = () => {
                   {/* Topper Text */}
                   <div>
                     <label style={{ fontSize: '0.85rem', fontWeight: 700, color: '#3D271D', display: 'block', marginBottom: '8px' }}>
-                      Gift Chest Topper
+                      Presentation Topper / Inscribed Tag
                     </label>
                     <input
                       type="text"

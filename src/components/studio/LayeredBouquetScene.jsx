@@ -222,7 +222,7 @@ export const LayeredBouquetScene = ({
                 fontWeight: '500',
               }}
             >
-              🌸 Select at least 12 blooms to assemble your bouquet
+              🌸 Select 1 to 12 blooms to assemble your bouquet
             </div>
           )}
         </div>

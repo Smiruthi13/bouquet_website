@@ -19,9 +19,9 @@ import {
 } from 'lucide-react';
 
 const CUPCAKE_STEPS = [
-  { id: 1, name: 'Box Size' },
+  { id: 1, name: 'Stand Size' },
   { id: 2, name: 'Cupcake Design' },
-  { id: 3, name: 'Hamper Gift Box' },
+  { id: 3, name: 'Presentation & Stand' },
   { id: 4, name: 'Sweet Letter' },
   { id: 5, name: 'Preview & Share' },
 ];
@@ -30,7 +30,7 @@ export const CupcakeMaker = () => {
   const navigate = useNavigate();
 
   const [currentStep, setCurrentStep] = useState(1);
-  const [boxSize, setBoxSize] = useState(4);
+  const [boxSize, setBoxSize] = useState(6); // Stand size: 1, 3, 6, 12
   const [selectedCupcakeIndex, setSelectedCupcakeIndex] = useState(0);
 
   // Cupcakes array state
@@ -39,19 +39,19 @@ export const CupcakeMaker = () => {
       spongeId: 'vanilla',
       frostingId: i % 2 === 0 ? 'strawberry_cream' : 'vanilla_buttercream',
       pipingStyle: 'swirl',
-      toppingId: i === 0 ? 'strawberries' : i === 1 ? 'sprinkles' : 'cherries',
+      toppingId: i === 0 ? 'cherries' : i === 1 ? 'strawberries' : 'sprinkles',
       linerColor: '#F4C2C2',
     }));
   });
 
   const [allSame, setAllSame] = useState(false);
 
-  // Hamper Customization State
+  // Presentation Stand Customization State (No Boxes)
   const [hamperConfig, setHamperConfig] = useState({
-    styleId: 'sweet_surprise',
-    boxColor: '#B59271',
+    styleId: 'tiered_stand',
+    standColor: '#F8F6F0',
     topperText: 'Sweet Surprise! ✨',
-    decorations: ['paper_shreds', 'fairy_lights'],
+    decorations: ['silk_ribbon', 'fairy_lights', 'floral_garnish'],
   });
 
   // Sweet Letter State
@@ -282,35 +282,46 @@ export const CupcakeMaker = () => {
                 boxShadow: '0 12px 35px rgba(86,29,43,0.06)',
               }}
             >
-              {/* STEP 1: BOX SIZE */}
+              {/* STEP 1: STAND SIZE (1, 3, 6, 12 NO BOXES) */}
               {currentStep === 1 && (
                 <div>
                   <h3 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.6rem', color: '#561D2B' }}>
-                    1. Choose Cupcake Box Arrangement
+                    1. Choose Tiered Stand Size
                   </h3>
                   <p style={{ fontSize: '0.88rem', color: '#6B6162', marginBottom: '24px' }}>
-                    Select how many artisanal cupcakes to package in your gift box.
+                    Select how many artisanal cupcakes to arrange on your pedestal or tiered stand. (No boxes)
                   </p>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: '14px' }}>
-                    {CUPCAKE_CONFIG.boxSizes.map((size) => (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '14px' }}>
+                    {CUPCAKE_CONFIG.standSizes.map((st) => (
                       <div
-                        key={size}
-                        onClick={() => setBoxSize(size)}
+                        key={st.count}
+                        onClick={() => {
+                          setBoxSize(st.count);
+                          if (selectedCupcakeIndex >= st.count) setSelectedCupcakeIndex(0);
+                        }}
                         style={{
-                          background: boxSize === size ? '#FAF4EB' : '#FFFFFF',
-                          border: boxSize === size ? '2px solid #561D2B' : '1px solid #E8DFD5',
+                          background: boxSize === st.count ? '#FAF4EB' : '#FFFFFF',
+                          border: boxSize === st.count ? '2px solid #561D2B' : '1px solid #E8DFD5',
                           borderRadius: '16px',
-                          padding: '20px 14px',
-                          textAlign: 'center',
+                          padding: '18px 16px',
                           cursor: 'pointer',
+                          transition: 'all 0.2s ease',
                         }}
                       >
-                        <div style={{ fontSize: '1.8rem', fontFamily: 'DM Serif Display, serif', color: '#561D2B' }}>
-                          {size}
+                        <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
+                          <span style={{ fontSize: '1.9rem', fontFamily: 'DM Serif Display, serif', color: '#561D2B' }}>
+                            {st.count}
+                          </span>
+                          <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#B8596E', textTransform: 'uppercase' }}>
+                            {st.count === 1 ? 'Cupcake' : 'Cupcakes'}
+                          </span>
                         </div>
-                        <div style={{ fontSize: '0.82rem', color: '#6B6162', marginTop: '4px' }}>
-                          {size === 1 ? 'Solo Cupcake' : `Box of ${size}`}
+                        <div style={{ fontWeight: 600, fontSize: '0.95rem', color: '#3D271D', marginTop: '4px' }}>
+                          {st.name}
+                        </div>
+                        <div style={{ fontSize: '0.78rem', color: '#6B6162', marginTop: '4px' }}>
+                          {st.desc}
                         </div>
                       </div>
                     ))}
@@ -331,8 +342,36 @@ export const CupcakeMaker = () => {
                         checked={allSame}
                         onChange={(e) => setAllSame(e.target.checked)}
                       />
-                      <span>Apply to all in box</span>
+                      <span>Apply to all on stand</span>
                     </label>
+                  </div>
+
+                  {/* Featured Hand-Painted Watercolour Style Preset */}
+                  <div
+                    style={{
+                      background: '#FAF5EE',
+                      border: '1px solid #DFD5C6',
+                      borderRadius: '16px',
+                      padding: '12px 16px',
+                      marginBottom: '20px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '14px',
+                    }}
+                  >
+                    <img
+                      src="/assets/studio/ref-cupcake.png"
+                      alt="Watercolour Cherry Cupcake"
+                      style={{ width: '48px', height: '58px', objectFit: 'contain' }}
+                    />
+                    <div>
+                      <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#561D2B' }}>
+                        Artisanal Hand-Painted Watercolour Style
+                      </div>
+                      <div style={{ fontSize: '0.75rem', color: '#6B6162' }}>
+                        Soft pigment washes, visible paper grain, and glossy ripe cherries.
+                      </div>
+                    </div>
                   </div>
 
                   {/* Frosting Swirl Selection */}
@@ -424,19 +463,73 @@ export const CupcakeMaker = () => {
                 </div>
               )}
 
-              {/* STEP 3: HAMPER PRESENTATION */}
+              {/* STEP 3: PRESENTATION STAND & ACCENTS (NO BOXES) */}
               {currentStep === 3 && (
                 <div>
                   <h3 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.6rem', color: '#561D2B' }}>
-                    3. Hamper Presentation
+                    3. Presentation Stand & Accents
                   </h3>
                   <p style={{ fontSize: '0.88rem', color: '#6B6162', marginBottom: '20px' }}>
-                    Nestle your cupcake box in an artisanal woven hamper chest.
+                    Frame your tiered stand with silk ribbons, edible flower petals, fairy lights, and custom topper. (No boxes)
                   </p>
+
+                  {/* Stand Style */}
+                  <div style={{ marginBottom: '20px' }}>
+                    <label style={{ fontSize: '0.85rem', fontWeight: 700, color: '#3D271D', display: 'block', marginBottom: '8px' }}>
+                      Presentation Stand Style
+                    </label>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '10px' }}>
+                      {HAMPER_CONFIG.styles.map((s) => (
+                        <div
+                          key={s.id}
+                          onClick={() => setHamperConfig(prev => ({ ...prev, styleId: s.id }))}
+                          style={{
+                            padding: '12px',
+                            borderRadius: '12px',
+                            background: hamperConfig.styleId === s.id ? '#FAF4EB' : '#FFFFFF',
+                            border: hamperConfig.styleId === s.id ? '2px solid #561D2B' : '1px solid #EADBCC',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#3D271D' }}>{s.name}</div>
+                          <div style={{ fontSize: '0.72rem', color: '#6B6162', marginTop: '4px' }}>{s.desc}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Stand Finish */}
+                  <div style={{ marginBottom: '20px' }}>
+                    <label style={{ fontSize: '0.85rem', fontWeight: 700, color: '#3D271D', display: 'block', marginBottom: '8px' }}>
+                      Stand Finish & Tone
+                    </label>
+                    <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                      {HAMPER_CONFIG.standColors.map((b) => (
+                        <div
+                          key={b.id}
+                          onClick={() => setHamperConfig(prev => ({ ...prev, standColor: b.color, boxColor: b.color }))}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            padding: '6px 14px',
+                            borderRadius: '20px',
+                            background: (hamperConfig.standColor === b.color || hamperConfig.boxColor === b.color) ? '#FAF4EB' : '#FFFFFF',
+                            border: (hamperConfig.standColor === b.color || hamperConfig.boxColor === b.color) ? '2px solid #561D2B' : '1px solid #DFD5C6',
+                            cursor: 'pointer',
+                            fontSize: '0.8rem',
+                          }}
+                        >
+                          <div style={{ width: '16px', height: '16px', borderRadius: '50%', background: b.color, border: '1px solid rgba(0,0,0,0.1)' }} />
+                          <span>{b.name}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
 
                   <div style={{ marginBottom: '20px' }}>
                     <label style={{ fontSize: '0.85rem', fontWeight: 700, color: '#3D271D', display: 'block', marginBottom: '8px' }}>
-                      Topper Message
+                      Topper Message / Gift Tag
                     </label>
                     <input
                       type="text"

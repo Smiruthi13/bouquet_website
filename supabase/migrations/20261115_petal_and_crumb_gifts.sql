@@ -1,15 +1,13 @@
 -- ==============================================================================
--- PETAL & CRUMB — GIFTS SCHEMA & SECURITY DEFINER POLICIES
--- Run this in the Supabase SQL Editor: https://supabase.com/dashboard/project/_/sql
+-- PETAL & CRUMB — MIGRATION: GUEST & AUTHENTICATED GIFTS + FIXES
 -- ==============================================================================
 
--- 1. Enable pgcrypto for cryptographically secure slug and passcode hashing
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
--- 2. Create the gifts table
+-- 1. Ensure gifts table allows guest creators (creator_id nullable)
 CREATE TABLE IF NOT EXISTS public.gifts (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    creator_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    creator_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
     gift_type TEXT NOT NULL CHECK (gift_type IN ('bouquet', 'dessert')),
     recipient_name TEXT,
     sender_name TEXT,
@@ -27,7 +25,10 @@ CREATE TABLE IF NOT EXISTS public.gifts (
     updated_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 
--- 3. Create gift reactions table (for recipient love/smile/hug and thank-you notes)
+-- If gifts table already existed with NOT NULL on creator_id, make it NULLABLE:
+ALTER TABLE public.gifts ALTER COLUMN creator_id DROP NOT NULL;
+
+-- 2. Gift reactions table
 CREATE TABLE IF NOT EXISTS public.gift_reactions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     gift_id UUID NOT NULL REFERENCES public.gifts(id) ON DELETE CASCADE,
@@ -36,43 +37,22 @@ CREATE TABLE IF NOT EXISTS public.gift_reactions (
     created_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 
--- 4. Indexes for fast lookups
+-- 3. Indexes
 CREATE INDEX IF NOT EXISTS idx_gifts_creator_id ON public.gifts(creator_id);
 CREATE INDEX IF NOT EXISTS idx_gifts_public_slug ON public.gifts(public_slug);
 CREATE INDEX IF NOT EXISTS idx_gift_reactions_gift_id ON public.gift_reactions(gift_id);
 
--- 5. Updated_at Trigger
-CREATE OR REPLACE FUNCTION public.handle_gift_updated_at()
-RETURNS TRIGGER AS $$
-BEGIN
-    NEW.updated_at = timezone('utc'::text, now());
-    RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
-
-DROP TRIGGER IF EXISTS tr_gifts_updated_at ON public.gifts;
-CREATE TRIGGER tr_gifts_updated_at
-    BEFORE UPDATE ON public.gifts
-    FOR EACH ROW
-    EXECUTE FUNCTION public.handle_gift_updated_at();
-
--- 6. Enable Row Level Security (RLS)
+-- 4. Enable RLS
 ALTER TABLE public.gifts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.gift_reactions ENABLE ROW LEVEL SECURITY;
 
--- 7. RLS Policies on `gifts` table:
--- Creators have full CRUD on their own gifts only.
+-- 5. Policies:
+-- Creators can select/update/delete their own gifts
 DROP POLICY IF EXISTS "Creators can select their own gifts" ON public.gifts;
 CREATE POLICY "Creators can select their own gifts"
 ON public.gifts FOR SELECT
 TO authenticated
 USING (creator_id = auth.uid());
-
-DROP POLICY IF EXISTS "Creators can insert their own gifts" ON public.gifts;
-CREATE POLICY "Creators can insert their own gifts"
-ON public.gifts FOR INSERT
-TO authenticated
-WITH CHECK (creator_id = auth.uid());
 
 DROP POLICY IF EXISTS "Creators can update their own gifts" ON public.gifts;
 CREATE POLICY "Creators can update their own gifts"
@@ -87,10 +67,19 @@ ON public.gifts FOR DELETE
 TO authenticated
 USING (creator_id = auth.uid());
 
--- NOTE: No broad SELECT policy on public.gifts for anon!
--- Public access happens exclusively via the SECURITY DEFINER RPC below.
+-- Allow insert by BOTH authenticated and anon (guests)
+DROP POLICY IF EXISTS "Allow insert to gifts" ON public.gifts;
+CREATE POLICY "Allow insert to gifts"
+ON public.gifts FOR INSERT
+TO anon, authenticated
+WITH CHECK (
+    -- If authenticated, must set creator_id = auth.uid()
+    -- If anon, creator_id must be null
+    (auth.uid() IS NOT NULL AND (creator_id = auth.uid() OR creator_id IS NULL)) OR
+    (auth.uid() IS NULL AND creator_id IS NULL)
+);
 
--- 8. Secure RPC: get_public_gift (Safe, sanitized public access)
+-- 6. SECURITY DEFINER RPC: get_public_gift (Safe sanitized public access)
 CREATE OR REPLACE FUNCTION public.get_public_gift(
     p_slug TEXT,
     p_passcode TEXT DEFAULT NULL
@@ -103,17 +92,22 @@ AS $$
 DECLARE
     v_gift public.gifts%ROWTYPE;
     v_now TIMESTAMPTZ := timezone('utc'::text, now());
-    v_passcode_valid BOOLEAN := false;
+    v_clean_slug TEXT := lower(trim(p_slug));
 BEGIN
-    SELECT * INTO v_gift
-    FROM public.gifts
-    WHERE public_slug = p_slug;
-
-    IF NOT FOUND THEN
-        RETURN jsonb_build_object('status', 'not_found', 'message', 'Gift not found');
+    IF v_clean_slug IS NULL OR v_clean_slug = '' THEN
+        RETURN jsonb_build_object('status', 'not_found', 'message', 'Invalid link parameter');
     END IF;
 
-    IF NOT v_gift.is_public THEN
+    -- Case-insensitive trimmed match
+    SELECT * INTO v_gift
+    FROM public.gifts
+    WHERE lower(trim(public_slug)) = v_clean_slug;
+
+    IF NOT FOUND THEN
+        RETURN jsonb_build_object('status', 'not_found', 'message', 'Gift not found in registry');
+    END IF;
+
+    IF NOT COALESCE(v_gift.is_public, true) THEN
         RETURN jsonb_build_object('status', 'disabled', 'message', 'This gift has been disabled by its creator');
     END IF;
 
@@ -132,7 +126,7 @@ BEGIN
 
     -- Passcode verification
     IF v_gift.passcode_hash IS NOT NULL AND v_gift.passcode_hash <> '' THEN
-        IF p_passcode IS NULL OR p_passcode = '' THEN
+        IF p_passcode IS NULL OR trim(p_passcode) = '' THEN
             RETURN jsonb_build_object(
                 'status', 'passcode_required',
                 'recipient_name', v_gift.recipient_name,
@@ -140,19 +134,19 @@ BEGIN
             );
         END IF;
 
-        -- Compare hash (support sha256 hex or crypt)
-        IF v_gift.passcode_hash = encode(digest(p_passcode, 'sha256'), 'hex') OR v_gift.passcode_hash = p_passcode THEN
-            v_passcode_valid := true;
+        IF v_gift.passcode_hash = encode(digest(trim(p_passcode), 'sha256'), 'hex') OR v_gift.passcode_hash = trim(p_passcode) THEN
+            -- Passcode matched
+            NULL;
         ELSE
             RETURN jsonb_build_object(
                 'status', 'passcode_invalid',
-                'message', 'Incorrect passcode',
+                'message', 'Incorrect passcode. Please try again.',
                 'recipient_name', v_gift.recipient_name
             );
         END IF;
     END IF;
 
-    -- Return safe sanitized payload (NEVER expose creator_id, passcode_hash, or other metadata)
+    -- Return safe sanitized payload
     RETURN jsonb_build_object(
         'status', 'success',
         'id', v_gift.id,
@@ -168,7 +162,7 @@ BEGIN
 END;
 $$;
 
--- 9. Secure RPC: record_gift_open (Safe timestamp and view count tracking)
+-- 7. SECURITY DEFINER RPC: record_gift_open
 CREATE OR REPLACE FUNCTION public.record_gift_open(p_slug TEXT)
 RETURNS BOOLEAN
 LANGUAGE plpgsql
@@ -180,13 +174,13 @@ BEGIN
     SET 
         first_opened_at = COALESCE(first_opened_at, timezone('utc'::text, now())),
         view_count = COALESCE(view_count, 0) + 1
-    WHERE public_slug = p_slug;
+    WHERE lower(trim(public_slug)) = lower(trim(p_slug));
 
     RETURN FOUND;
 END;
 $$;
 
--- 10. Secure RPC: submit_gift_reaction
+-- 8. SECURITY DEFINER RPC: submit_gift_reaction
 CREATE OR REPLACE FUNCTION public.submit_gift_reaction(
     p_slug TEXT,
     p_reaction TEXT,
@@ -202,25 +196,20 @@ DECLARE
 BEGIN
     SELECT id INTO v_gift_id
     FROM public.gifts
-    WHERE public_slug = p_slug AND is_public = true;
+    WHERE lower(trim(public_slug)) = lower(trim(p_slug)) AND COALESCE(is_public, true) = true;
 
     IF NOT FOUND THEN
         RETURN false;
     END IF;
 
-    -- Basic length validation
-    IF length(p_reaction) > 50 OR (p_message IS NOT NULL AND length(p_message) > 500) THEN
-        RETURN false;
-    END IF;
-
     INSERT INTO public.gift_reactions (gift_id, reaction_type, message)
-    VALUES (v_gift_id, p_reaction, p_message);
+    VALUES (v_gift_id, trim(p_reaction), trim(p_message));
 
     RETURN true;
 END;
 $$;
 
--- Grant execution permissions on RPCs to authenticated and anon users
+-- Permissions
 GRANT EXECUTE ON FUNCTION public.get_public_gift(TEXT, TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.record_gift_open(TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.submit_gift_reaction(TEXT, TEXT, TEXT) TO anon, authenticated;

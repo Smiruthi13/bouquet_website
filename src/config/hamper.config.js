@@ -1,34 +1,37 @@
-// Hamper styles, baskets, ribbons and decorative fillers
+// Presentation Stand & Luxury Serving Tray styles (No Boxes)
 export const HAMPER_CONFIG = {
   styles: [
-    { id: 'birthday_hamper', name: 'Birthday Jubilee Hamper', desc: 'Festive presentation with celebratory toppers and confetti' },
-    { id: 'number_hamper', name: 'Milestone Age Hamper', desc: 'Custom milestone numbers (18, 21, 30, 50) in gilded foil' },
-    { id: 'celebration_hamper', name: 'Celebration Grand Box', desc: 'Luxury magnetic gift chest with satin ribbons' },
-    { id: 'sweet_surprise', name: 'Sweet Surprise Basket', desc: 'Artisanal woven wicker picnic basket with linen lining' },
-    { id: 'custom_hamper', name: 'Bespoke Atelier Hamper', desc: 'Fully personalized presentation tailored to your loved one' },
+    { id: 'pedestal_stand', name: 'Grand Pedestal Stand', desc: 'Sculpted porcelain pedestal with scalloped gold rim' },
+    { id: 'tiered_stand', name: 'High-Tea Tiered Stand', desc: 'Multi-tiered dessert stand with ornate brass center spindle' },
+    { id: 'marble_gold_tray', name: 'Marble & Brass Serving Tray', desc: 'Beveled Italian marble platter with brushed brass handles' },
+    { id: 'crystal_pedestal', name: 'Faceted Crystal Stand', desc: 'Luminous vintage fluted crystal glass pedestal' },
+    { id: 'artisan_wood_board', name: 'Artisan Olive Wood Board', desc: 'Warm polished natural wood board with live organic grain' },
   ],
-  boxColors: [
-    { id: 'warm_kraft', name: 'Natural Kraft', color: '#B59271' },
-    { id: 'blush_pink', name: 'Parisian Blush', color: '#EFCFD4' },
-    { id: 'midnight_navy', name: 'Midnight Velvet', color: '#1A233A' },
-    { id: 'sage_green', name: 'Sage Linen', color: '#8EA28F' },
-    { id: 'ivory_white', name: 'Pure Alabaster', color: '#F7F3EB' },
+  standColors: [
+    { id: 'alabaster_white', name: 'Alabaster & Gold', color: '#F8F6F0' },
+    { id: 'rose_marble', name: 'Blush Rose Quartz', color: '#F2DEE2' },
+    { id: 'sage_ceramic', name: 'Celadon Sage Ceramic', color: '#D5DDD5' },
+    { id: 'midnight_marble', name: 'Midnight Marble', color: '#2A2C30' },
+    { id: 'champagne_gold', name: 'Gilded Champagne', color: '#D8B868' },
   ],
+  // Keep boxColors alias pointing to standColors for backwards compatibility
+  get boxColors() {
+    return this.standColors;
+  },
   toppers: [
     'Happy Birthday! 🎂',
     'Make a Wish! ✨',
-    '18! 🎉',
-    '21! 🥂',
-    'Congratulations! 🎊',
-    'Best Day Ever! 💖',
     'With All My Love ❤️',
+    'Congratulations! 🥂',
+    'Forever & Always 💖',
+    'Best Day Ever! 🎉',
   ],
   decorations: [
-    { id: 'paper_shreds', name: 'Crinkle Paper Shreds', color: '#E8DCC4' },
-    { id: 'fairy_lights', name: 'Warm Fairy Lights ✨', glow: true },
-    { id: 'dried_flowers', name: 'Mini Dried Floral Sprig 🌾', floral: true },
-    { id: 'balloons', name: 'Floating Mini Balloons 🎈', festive: true },
-    { id: 'chocolates', name: 'Artisan Bonbons 🍫', treat: true },
-    { id: 'bunting', name: 'Celebration Bunting 🚩', festive: true },
+    { id: 'glass_dome', name: 'Crystal Glass Dome (Cloche)', cloche: true },
+    { id: 'silk_ribbon', name: 'Hand-Dyed Silk Ribbon Bow', ribbon: true },
+    { id: 'floral_garnish', name: 'Scattered Flower Petals & Rosemary', floral: true },
+    { id: 'fairy_lights', name: 'Warm Fairy Light Twinkle ✨', glow: true },
+    { id: 'macaron_accents', name: 'Petite Macaron Accents', treat: true },
+    { id: 'message_tag', name: 'Porcelain Gilded Message Tag 🏷️', tag: true },
   ],
 };

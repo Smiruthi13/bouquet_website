@@ -81,7 +81,13 @@ export const TOPPINGS_CONFIG = [
 ];
 
 export const CUPCAKE_CONFIG = {
-  boxSizes: [1, 2, 4, 6, 12],
+  standSizes: [
+    { count: 1, name: 'Single Pedestal Stand', desc: 'Solo artisanal showstopper on a pedestal plate' },
+    { count: 3, name: 'Trio Tiered Pedestal', desc: '1 top tier, 2 lower tier' },
+    { count: 6, name: 'Grand 2-Tier Stand', desc: '2 top tier, 4 lower tier' },
+    { count: 12, name: 'Royal 3-Tier High-Tea Stand', desc: '2 crown, 4 mid, 6 base tiers' },
+  ],
+  boxSizes: [1, 3, 6, 12],
   pipingStyles: [
     { id: 'swirl', name: 'Classic High Swirl', desc: 'Graceful whipped spiral peak' },
     { id: 'rosette', name: 'Floral Rosette', desc: 'Blooming rose petal piped buttercream' },

@@ -15,6 +15,11 @@ export const ASSETS_MANIFEST = {
     tagline: 'A little world of thoughtful gifts.',
     studios: ['Petal Studio', 'Crumb Studio', 'Gift Reveal'],
   },
+  referenceAssets: {
+    photographicLily: '/assets/studio/ref-lily.png',
+    photographicMonstera: '/assets/studio/ref-monstera.png',
+    watercolourCupcake: '/assets/studio/ref-cupcake.png',
+  },
   flowers: {
     count: FLOWERS_CONFIG.length,
     items: FLOWERS_CONFIG.reduce((acc, f) => ({ ...acc, [f.id]: f }), {}),

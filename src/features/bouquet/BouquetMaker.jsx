@@ -45,11 +45,20 @@ export const BouquetMaker = ({ currentUser, onRequireAuth }) => {
     const draft = getDraft();
     if (draft?.giftType === 'bouquet' && draft.configuration?.flowers) {
       const map = {};
-      draft.configuration.flowers.forEach(f => { map[f.id] = f.qty; });
+      let total = 0;
+      draft.configuration.flowers.forEach(f => {
+        if (total + f.qty <= 12) {
+          map[f.id] = f.qty;
+          total += f.qty;
+        } else {
+          map[f.id] = Math.max(0, 12 - total);
+          total = 12;
+        }
+      });
       return map;
     }
-    // Default starter: 12 stems (4 roses, 4 peonies, 4 baby's breath)
-    return { rose: 4, peony: 4, babys_breath: 4 };
+    // Default starter: 6 stems (3 roses, 3 peonies) - elegant & within 12 max
+    return { rose: 3, peony: 3 };
   });
 
   const [foliageId, setFoliageId] = useState('eucalyptus');
@@ -104,44 +113,53 @@ export const BouquetMaker = ({ currentUser, onRequireAuth }) => {
     });
   }, [flowerCounts, foliageId, wrappingId, ribbonId, seed, noteText, noteFont, noteCardStyle, recipientName, senderName, occasion, totalStems]);
 
-  // Stem management handlers
+  // Stem management handlers (Maximum 12 stems total, minimum 1 to proceed)
   const updateFlowerQty = (id, delta) => {
     setFlowerCounts(prev => {
       const current = prev[id] || 0;
-      const next = Math.max(0, Math.min(60, current + delta));
+      if (delta > 0 && totalStems >= 12) {
+        return prev; // Bouquet already full
+      }
+      const allowedAdd = Math.max(0, 12 - totalStems);
+      const effectiveDelta = delta > 0 ? Math.min(delta, allowedAdd) : delta;
+      const next = Math.max(0, current + effectiveDelta);
       return { ...prev, [id]: next };
     });
   };
 
   const setFlowerExact = (id, val) => {
     const num = parseInt(val, 10);
-    setFlowerCounts(prev => ({
-      ...prev,
-      [id]: isNaN(num) ? 0 : Math.max(0, Math.min(60, num)),
-    }));
+    setFlowerCounts(prev => {
+      const current = prev[id] || 0;
+      if (isNaN(num)) return { ...prev, [id]: 0 };
+      const currentOtherStems = totalStems - current;
+      const maxAllowed = Math.max(0, 12 - currentOtherStems);
+      const next = Math.max(0, Math.min(maxAllowed, num));
+      return { ...prev, [id]: next };
+    });
   };
 
-  // Color Mood Presets
+  // Color Mood Presets (all calibrated to <= 12 stems)
   const applyMood = (mood) => {
     switch (mood) {
       case 'romantic':
-        setFlowerCounts({ rose: 6, peony: 4, carnation: 2 });
+        setFlowerCounts({ rose: 5, peony: 4, carnation: 2 });
         setWrappingId('blush_pink');
         setRibbonId('burgundy_velvet');
         break;
       case 'sunny':
-        setFlowerCounts({ sunflower: 6, daisy: 4, chrysanthemum: 2 });
+        setFlowerCounts({ sunflower: 4, daisy: 4, chrysanthemum: 2 });
         setWrappingId('butter_yellow');
         setRibbonId('gold_metallic');
         break;
       case 'pastel':
-        setFlowerCounts({ tulip: 4, hydrangea: 4, lavender: 2, babys_breath: 2 });
+        setFlowerCounts({ tulip: 3, hydrangea: 3, lavender: 2, babys_breath: 2 });
         setWrappingId('lavender');
         setRibbonId('satin_blush');
         break;
       case 'wild_garden':
       default:
-        setFlowerCounts({ daisy: 3, lily: 3, lavender: 3, babys_breath: 3 });
+        setFlowerCounts({ daisy: 3, lily: 3, lavender: 2, babys_breath: 2 });
         setWrappingId('classic_kraft');
         setRibbonId('rustic_twine');
         break;
@@ -150,19 +168,19 @@ export const BouquetMaker = ({ currentUser, onRequireAuth }) => {
   };
 
   const handleSurpriseMe = () => {
-    // Pick 3-4 random flowers totaling 12-16 stems
+    // Pick 3 random flowers totaling 8 to 10 stems
     const shuffled = [...FLOWERS_CONFIG].sort(() => 0.5 - Math.random());
     const picked = shuffled.slice(0, 3);
     const newCounts = {};
     picked.forEach((f, i) => {
-      newCounts[f.id] = i === 0 ? 5 : i === 1 ? 4 : 3;
+      newCounts[f.id] = i === 0 ? 4 : i === 1 ? 3 : 2;
     });
     setFlowerCounts(newCounts);
     setSeed(Math.floor(Math.random() * 1000));
   };
 
   const handleNextStep = () => {
-    if (currentStep === 1 && totalStems < 12) {
+    if (currentStep === 1 && totalStems < 1) {
       setShakePrompt(true);
       setTimeout(() => setShakePrompt(false), 800);
       return;
@@ -265,7 +283,7 @@ export const BouquetMaker = ({ currentUser, onRequireAuth }) => {
                 <div
                   key={step.id}
                   onClick={() => {
-                    if (step.id === 1 || totalStems >= 12) setCurrentStep(step.id);
+                    if (step.id === 1 || totalStems >= 1) setCurrentStep(step.id);
                   }}
                   style={{
                     display: 'flex',
@@ -403,7 +421,7 @@ export const BouquetMaker = ({ currentUser, onRequireAuth }) => {
                       1. Choose Your Blooms
                     </h3>
                     <p style={{ fontSize: '0.88rem', color: '#6B6162' }}>
-                      Select any combination of flowers. Minimum <strong>12 stems</strong> total.
+                      Select freely up to <strong>12 stems</strong> total (repeats warmly encouraged).
                     </p>
                   </div>
 
@@ -411,20 +429,26 @@ export const BouquetMaker = ({ currentUser, onRequireAuth }) => {
                   <div
                     className={shakePrompt ? 'shake-animation' : ''}
                     style={{
-                      background: totalStems >= 12 ? '#EBF1EA' : '#FDF5F6',
-                      border: totalStems >= 12 ? '1px solid #96A896' : '1px solid #D48C9A',
+                      background: totalStems >= 12 ? '#EBF1EA' : totalStems > 0 ? '#FAF5EE' : '#FDF5F6',
+                      border: totalStems >= 12 ? '1px solid #96A896' : totalStems > 0 ? '1px solid #DFD5C6' : '1px solid #D48C9A',
                       padding: '8px 16px',
                       borderRadius: '50px',
                       display: 'flex',
                       alignItems: 'center',
                       gap: '8px',
-                      color: totalStems >= 12 ? '#4A5B4C' : '#B8596E',
+                      color: totalStems >= 12 ? '#4A5B4C' : totalStems > 0 ? '#561D2B' : '#B8596E',
                       fontWeight: 700,
                       fontSize: '0.88rem',
                     }}
                   >
                     <span>{totalStems} / 12 stems</span>
-                    {totalStems >= 12 ? <Check size={16} /> : <AlertCircle size={16} />}
+                    {totalStems >= 12 ? (
+                      <span title="Bouquet is full at 12 stems">✨</span>
+                    ) : totalStems > 0 ? (
+                      <Check size={16} />
+                    ) : (
+                      <AlertCircle size={16} />
+                    )}
                   </div>
                 </div>
 
@@ -463,6 +487,7 @@ export const BouquetMaker = ({ currentUser, onRequireAuth }) => {
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '14px', marginTop: '20px' }}>
                   {FLOWERS_CONFIG.map((flower) => {
                     const count = flowerCounts[flower.id] || 0;
+                    const isMaxReached = totalStems >= 12;
                     return (
                       <div
                         key={flower.id}
@@ -518,7 +543,7 @@ export const BouquetMaker = ({ currentUser, onRequireAuth }) => {
                             <input
                               type="number"
                               min={0}
-                              max={60}
+                              max={12}
                               value={count}
                               onChange={(e) => setFlowerExact(flower.id, e.target.value)}
                               style={{
@@ -534,14 +559,16 @@ export const BouquetMaker = ({ currentUser, onRequireAuth }) => {
                             <button
                               type="button"
                               onClick={() => updateFlowerQty(flower.id, 1)}
+                              disabled={isMaxReached}
+                              title={isMaxReached ? 'Bouquet is full (maximum 12 stems)' : 'Add one stem'}
                               style={{
                                 width: '28px',
                                 height: '28px',
                                 borderRadius: '50%',
-                                border: '1px solid #561D2B',
-                                background: '#561D2B',
-                                color: '#FAF7F2',
-                                cursor: 'pointer',
+                                border: isMaxReached ? '1px solid #DFD5C6' : '1px solid #561D2B',
+                                background: isMaxReached ? '#EADFCC' : '#561D2B',
+                                color: isMaxReached ? '#888888' : '#FAF7F2',
+                                cursor: isMaxReached ? 'not-allowed' : 'pointer',
                                 fontWeight: 700,
                               }}
                             >
@@ -554,12 +581,16 @@ export const BouquetMaker = ({ currentUser, onRequireAuth }) => {
                   })}
                 </div>
 
-                {totalStems < 12 && (
+                {totalStems === 0 ? (
                   <div style={{ marginTop: '16px', color: '#B8596E', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <AlertCircle size={15} />
-                    <span>Please add at least {12 - totalStems} more flower(s) to proceed to wrapping.</span>
+                    <span>Please add at least 1 flower stem to start your bespoke bouquet.</span>
                   </div>
-                )}
+                ) : totalStems >= 12 ? (
+                  <div style={{ marginTop: '16px', color: '#4A5B4C', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span>✨ Bouquet is delightfully full at 12 stems! Click "Next" to choose your foliage.</span>
+                  </div>
+                ) : null}
               </div>
             )}
 

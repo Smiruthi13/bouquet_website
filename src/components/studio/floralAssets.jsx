@@ -90,30 +90,64 @@ export const FlowerVector = ({ id, color, scale = 1, className = '', style = {} 
 
     case 'lily':
       return (
-        <svg viewBox="0 0 100 125" width={70 * scale} height={88 * scale} className={className} style={style}>
-          <defs>
-            <linearGradient id="lilyGrad" x1="0%" y1="100%" x2="0%" y2="0%">
-              <stop offset="0%" stopColor="#E2AAB5" />
-              <stop offset="45%" stopColor="#FFF2F4" />
-              <stop offset="100%" stopColor="#FFFFFF" />
-            </linearGradient>
-          </defs>
-          <path d="M50 75 Q48 100 50 122" stroke="#4A704E" strokeWidth="3" fill="none" />
-          {/* Star Flare Petals */}
-          <g transform="translate(50,50)">
-            <path d="M0 0 Q-15 -35 0 -45 Q15 -35 0 0 Z" fill="url(#lilyGrad)" stroke="#E5CCD1" strokeWidth="0.8" />
-            <path d="M0 0 Q35 -25 45 -5 Q25 15 0 0 Z" fill="url(#lilyGrad)" stroke="#E5CCD1" strokeWidth="0.8" />
-            <path d="M0 0 Q25 25 35 35 Q5 30 0 0 Z" fill="url(#lilyGrad)" stroke="#E5CCD1" strokeWidth="0.8" />
-            <path d="M0 0 Q-25 25 -35 35 Q-5 30 0 0 Z" fill="url(#lilyGrad)" stroke="#E5CCD1" strokeWidth="0.8" />
-            <path d="M0 0 Q-35 -25 -45 -5 Q-25 15 0 0 Z" fill="url(#lilyGrad)" stroke="#E5CCD1" strokeWidth="0.8" />
-            {/* Stamens */}
-            <circle cx="0" cy="0" r="3" fill="#6B8E23" />
-            <line x1="0" y1="0" x2="-8" y2="-18" stroke="#8FBC8F" strokeWidth="1.2" />
-            <ellipse cx="-8" cy="-18" rx="2" ry="3.5" fill="#C05621" transform="rotate(-20 -8 -18)" />
-            <line x1="0" y1="0" x2="8" y2="-18" stroke="#8FBC8F" strokeWidth="1.2" />
-            <ellipse cx="8" cy="-18" rx="2" ry="3.5" fill="#C05621" transform="rotate(20 8 -18)" />
-          </g>
-        </svg>
+        <div
+          className={className}
+          style={{
+            width: `${74 * scale}px`,
+            height: `${96 * scale}px`,
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            position: 'relative',
+            filter: 'drop-shadow(0 6px 12px rgba(86,29,43,0.18))',
+            ...style,
+          }}
+        >
+          <img
+            src="/assets/studio/ref-lily.png"
+            alt="Lily Cutout"
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'contain',
+              display: 'block',
+              pointerEvents: 'none',
+            }}
+            onError={(e) => {
+              // Fallback to SVG if asset path is unavailable
+              e.currentTarget.style.display = 'none';
+              const svgEl = e.currentTarget.nextSibling;
+              if (svgEl) svgEl.style.display = 'block';
+            }}
+          />
+          <svg
+            viewBox="0 0 100 125"
+            width={70 * scale}
+            height={88 * scale}
+            style={{ display: 'none' }}
+          >
+            <defs>
+              <linearGradient id="lilyGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+                <stop offset="0%" stopColor="#E2AAB5" />
+                <stop offset="45%" stopColor="#FFF2F4" />
+                <stop offset="100%" stopColor="#FFFFFF" />
+              </linearGradient>
+            </defs>
+            <path d="M50 75 Q48 100 50 122" stroke="#4A704E" strokeWidth="3" fill="none" />
+            <g transform="translate(50,50)">
+              <path d="M0 0 Q-15 -35 0 -45 Q15 -35 0 0 Z" fill="url(#lilyGrad)" stroke="#E5CCD1" strokeWidth="0.8" />
+              <path d="M0 0 Q35 -25 45 -5 Q25 15 0 0 Z" fill="url(#lilyGrad)" stroke="#E5CCD1" strokeWidth="0.8" />
+              <path d="M0 0 Q25 25 35 35 Q5 30 0 0 Z" fill="url(#lilyGrad)" stroke="#E5CCD1" strokeWidth="0.8" />
+              <path d="M0 0 Q-25 25 -35 35 Q-5 30 0 0 Z" fill="url(#lilyGrad)" stroke="#E5CCD1" strokeWidth="0.8" />
+              <path d="M0 0 Q-35 -25 -45 -5 Q-25 15 0 0 Z" fill="url(#lilyGrad)" stroke="#E5CCD1" strokeWidth="0.8" />
+              <circle cx="0" cy="0" r="3" fill="#6B8E23" />
+              <line x1="0" y1="0" x2="-8" y2="-18" stroke="#8FBC8F" strokeWidth="1.2" />
+              <ellipse cx="-8" cy="-18" rx="2" ry="3.5" fill="#C05621" transform="rotate(-20 -8 -18)" />
+              <line x1="0" y1="0" x2="8" y2="-18" stroke="#8FBC8F" strokeWidth="1.2" />
+              <ellipse cx="8" cy="-18" rx="2" ry="3.5" fill="#C05621" transform="rotate(20 8 -18)" />
+            </g>
+          </svg>
+        </div>
       );
 
     case 'daisy':
@@ -373,18 +407,52 @@ export const FoliageVector = ({ id, color = '#557A4E', scale = 1, className = ''
 
     case 'monstera':
       return (
-        <svg viewBox="0 0 140 160" width={110 * scale} height={126 * scale} className={className} style={style}>
-          <path d="M70 60 L70 155" stroke="#1F4027" strokeWidth="4" />
-          <path
-            d="M70 20 C35 25 20 65 24 110 C45 125 65 110 70 85 C75 110 95 125 116 110 C120 65 105 25 70 20 Z"
-            fill={color}
+        <div
+          className={className}
+          style={{
+            width: `${110 * scale}px`,
+            height: `${170 * scale}px`,
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            position: 'relative',
+            filter: 'drop-shadow(0 8px 16px rgba(25,50,25,0.18))',
+            ...style,
+          }}
+        >
+          <img
+            src="/assets/studio/ref-monstera.png"
+            alt="Monstera Cutout"
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'contain',
+              display: 'block',
+              pointerEvents: 'none',
+            }}
+            onError={(e) => {
+              e.currentTarget.style.display = 'none';
+              const svgEl = e.currentTarget.nextSibling;
+              if (svgEl) svgEl.style.display = 'block';
+            }}
           />
-          {/* Characteristic monstera cutouts */}
-          <ellipse cx="44" cy="55" rx="5" ry="14" fill="#FAF7F2" transform="rotate(-30 44 55)" />
-          <ellipse cx="96" cy="55" rx="5" ry="14" fill="#FAF7F2" transform="rotate(30 96 55)" />
-          <ellipse cx="40" cy="85" rx="4" ry="12" fill="#FAF7F2" transform="rotate(-40 40 85)" />
-          <ellipse cx="100" cy="85" rx="4" ry="12" fill="#FAF7F2" transform="rotate(40 100 85)" />
-        </svg>
+          <svg
+            viewBox="0 0 140 160"
+            width={110 * scale}
+            height={126 * scale}
+            style={{ display: 'none' }}
+          >
+            <path d="M70 60 L70 155" stroke="#1F4027" strokeWidth="4" />
+            <path
+              d="M70 20 C35 25 20 65 24 110 C45 125 65 110 70 85 C75 110 95 125 116 110 C120 65 105 25 70 20 Z"
+              fill={color}
+            />
+            <ellipse cx="44" cy="55" rx="5" ry="14" fill="#FAF7F2" transform="rotate(-30 44 55)" />
+            <ellipse cx="96" cy="55" rx="5" ry="14" fill="#FAF7F2" transform="rotate(30 96 55)" />
+            <ellipse cx="40" cy="85" rx="4" ry="12" fill="#FAF7F2" transform="rotate(-40 40 85)" />
+            <ellipse cx="100" cy="85" rx="4" ry="12" fill="#FAF7F2" transform="rotate(40 100 85)" />
+          </svg>
+        </div>
       );
 
     case 'palm_foliage':
