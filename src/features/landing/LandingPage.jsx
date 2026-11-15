@@ -3,7 +3,7 @@ import { useNavigate } from '../../lib/router';
 import { OCCASIONS_CONFIG } from '../../config/occasions.config';
 import { FlowerVector } from '../../components/studio/floralAssets';
 import { ToppingVector } from '../../components/studio/dessertAssets';
-import { Sparkles, ArrowRight, Heart, Gift, Mail, Star, Play, ChevronDown } from 'lucide-react';
+import { Sparkles, ArrowRight, Heart, Gift, Mail, Star } from 'lucide-react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -18,18 +18,42 @@ if (typeof window !== 'undefined') {
 const CinematicLoader = ({ onComplete }) => {
   const [percent, setPercent] = useState(0);
   const [isDone, setIsDone] = useState(false);
+  const [isRemoved, setIsRemoved] = useState(false);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
 
   useEffect(() => {
-    // Check if user already saw full intro this session
-    const seen = sessionStorage.getItem('petal_crumb_intro_seen');
-    const totalDuration = seen ? 600 : 1600; // Fast if revisiting
-    const start = performance.now();
+    let seen = false;
+    try {
+      seen = Boolean(sessionStorage.getItem('petal_crumb_intro_seen'));
+    } catch {
+      seen = false;
+    }
 
+    const totalDuration = seen ? 450 : 1200; // Snappy & elegant
+    const start = performance.now();
     let animationFrame;
+    let fallbackTimeout;
+
+    const finish = () => {
+      setPercent(100);
+      try {
+        sessionStorage.setItem('petal_crumb_intro_seen', 'true');
+      } catch {
+        // Ignore storage errors
+      }
+      setTimeout(() => {
+        setIsDone(true);
+        setTimeout(() => {
+          if (onCompleteRef.current) onCompleteRef.current();
+          setIsRemoved(true);
+        }, 500);
+      }, 150);
+    };
+
     const updateLoader = (now) => {
       const elapsed = now - start;
       const progress = Math.min(elapsed / totalDuration, 1);
-      // Non-linear easing (fast start, deliberate pacing, smooth finish)
       const eased = Math.pow(progress, 0.85);
       const currentVal = Math.floor(eased * 100);
       setPercent(currentVal);
@@ -37,23 +61,33 @@ const CinematicLoader = ({ onComplete }) => {
       if (progress < 1) {
         animationFrame = requestAnimationFrame(updateLoader);
       } else {
-        setPercent(100);
-        sessionStorage.setItem('petal_crumb_intro_seen', 'true');
-        setTimeout(() => {
-          setIsDone(true);
-          setTimeout(() => {
-            if (onComplete) onComplete();
-          }, 700);
-        }, 250);
+        finish();
       }
     };
 
     animationFrame = requestAnimationFrame(updateLoader);
-    return () => cancelAnimationFrame(animationFrame);
-  }, [onComplete]);
+
+    // Hard fallback safety: guarantee dismissal in case of background tab throttling
+    fallbackTimeout = setTimeout(() => {
+      finish();
+    }, totalDuration + 500);
+
+    return () => {
+      cancelAnimationFrame(animationFrame);
+      clearTimeout(fallbackTimeout);
+    };
+  }, []); // Run ONCE on mount
+
+  if (isRemoved) return null;
 
   return (
-    <div className={`cinematic-preloader-curtain ${isDone ? 'loaded' : ''}`}>
+    <div
+      className={`cinematic-preloader-curtain ${isDone ? 'loaded' : ''}`}
+      style={{
+        opacity: isDone ? 0 : 1,
+        transition: 'transform 0.65s cubic-bezier(0.77, 0, 0.175, 1), opacity 0.5s ease',
+      }}
+    >
       <div style={{ textAlign: 'center', padding: '0 24px', maxWidth: '480px' }}>
         {/* Monogram Emblem */}
         <div
@@ -61,15 +95,15 @@ const CinematicLoader = ({ onComplete }) => {
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
-            width: '64px',
-            height: '64px',
+            width: '60px',
+            height: '60px',
             borderRadius: '50%',
             background: 'rgba(184,89,110,0.1)',
             border: '1px solid rgba(184,89,110,0.25)',
-            marginBottom: '20px',
+            marginBottom: '18px',
             color: '#561D2B',
             fontFamily: 'DM Serif Display, serif',
-            fontSize: '1.4rem',
+            fontSize: '1.35rem',
             letterSpacing: '1px',
           }}
         >
@@ -80,11 +114,11 @@ const CinematicLoader = ({ onComplete }) => {
         <h2
           style={{
             fontFamily: 'DM Serif Display, serif',
-            fontSize: '2rem',
+            fontSize: '1.9rem',
             color: '#3E121E',
             letterSpacing: '2px',
             textTransform: 'uppercase',
-            margin: '0 0 6px',
+            margin: '0 0 4px',
           }}
         >
           Petal & Crumb
@@ -95,9 +129,9 @@ const CinematicLoader = ({ onComplete }) => {
           style={{
             fontFamily: 'Cormorant Garamond, serif',
             fontStyle: 'italic',
-            fontSize: '1.15rem',
+            fontSize: '1.1rem',
             color: '#8A5260',
-            margin: '0 0 28px',
+            margin: '0 0 24px',
           }}
         >
           A little world of thoughtful gifts
@@ -115,7 +149,7 @@ const CinematicLoader = ({ onComplete }) => {
           }}
         >
           {String(percent).padStart(2, '0')}
-          <span style={{ fontSize: '1.4rem', color: '#B8596E', marginLeft: '4px' }}>%</span>
+          <span style={{ fontSize: '1.3rem', color: '#B8596E', marginLeft: '4px' }}>%</span>
         </div>
 
         {/* Progress Fill Bar */}
@@ -143,11 +177,15 @@ export const LandingPage = () => {
   const studioCardsRef = useRef(null);
   const stepsSectionRef = useRef(null);
 
-  // Mouse Parallax coordinates (normalized -1 to +1)
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+  // Parallax Layer Element Refs (zero re-renders via direct DOM updates)
+  const bgParallaxRef = useRef(null);
+  const midParallaxRef = useRef(null);
+  const fgParallaxRef = useRef(null);
+  const cherriesRef = useRef(null);
+
   const [isLoaderFinished, setIsLoaderFinished] = useState(false);
 
-  // Smooth Lerp for Mouse Parallax
+  // High-Performance RAF Mouse Parallax (Direct DOM transforms, NO React state updates)
   useEffect(() => {
     let targetX = 0;
     let targetY = 0;
@@ -162,9 +200,26 @@ export const LandingPage = () => {
     };
 
     const animateParallax = () => {
-      currentX += (targetX - currentX) * 0.06;
-      currentY += (targetY - currentY) * 0.06;
-      setMousePos({ x: currentX, y: currentY });
+      currentX += (targetX - currentX) * 0.05;
+      currentY += (targetY - currentY) * 0.05;
+
+      // Directly update transform styles without triggering any React render cycles
+      if (bgParallaxRef.current) {
+        bgParallaxRef.current.style.transform = `translate3d(${currentX * -10}px, ${currentY * -10}px, 0)`;
+      }
+      if (midParallaxRef.current) {
+        midParallaxRef.current.style.transform = `translate3d(${currentX * -20}px, ${currentY * -20}px, 0)`;
+      }
+      if (heroBouquetRef.current) {
+        heroBouquetRef.current.style.transform = `translate3d(${currentX * 12}px, ${currentY * 12}px, 0) rotate(${currentX * 1.5}deg)`;
+      }
+      if (fgParallaxRef.current) {
+        fgParallaxRef.current.style.transform = `translate3d(${currentX * 32}px, ${currentY * 32}px, 0)`;
+      }
+      if (cherriesRef.current) {
+        cherriesRef.current.style.transform = `translateY(${currentY * -14}px) rotate(12deg)`;
+      }
+
       animId = requestAnimationFrame(animateParallax);
     };
 
@@ -181,7 +236,6 @@ export const LandingPage = () => {
   useEffect(() => {
     if (!isLoaderFinished) return;
 
-    // Check prefers-reduced-motion
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion) return;
 
@@ -192,38 +246,38 @@ export const LandingPage = () => {
       heroTl
         .fromTo(
           '.hero-tag-pill',
-          { y: -30, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.9, delay: 0.1 }
+          { y: -25, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.8, delay: 0.05 }
         )
         .fromTo(
           '.hero-title-line',
-          { y: 70, opacity: 0 },
-          { y: 0, opacity: 1, duration: 1.1, stagger: 0.14 },
-          '-=0.6'
+          { y: 60, opacity: 0 },
+          { y: 0, opacity: 1, duration: 1, stagger: 0.12 },
+          '-=0.5'
         )
         .fromTo(
           '.hero-subtitle',
-          { y: 25, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.9 },
-          '-=0.7'
-        )
-        .fromTo(
-          '.hero-cta-btn',
-          { scale: 0.92, opacity: 0 },
-          { scale: 1, opacity: 1, duration: 0.8, stagger: 0.12, ease: 'back.out(1.5)' },
+          { y: 20, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.8 },
           '-=0.6'
         )
         .fromTo(
+          '.hero-cta-btn',
+          { scale: 0.94, opacity: 0 },
+          { scale: 1, opacity: 1, duration: 0.7, stagger: 0.1, ease: 'back.out(1.4)' },
+          '-=0.5'
+        )
+        .fromTo(
           heroBouquetRef.current,
-          { scale: 0.88, opacity: 0, y: 30 },
-          { scale: 1, opacity: 1, y: 0, duration: 1.4, ease: 'power2.out' },
-          '-=1.2'
+          { scale: 0.9, opacity: 0, y: 20 },
+          { scale: 1, opacity: 1, y: 0, duration: 1.2, ease: 'power2.out' },
+          '-=1.0'
         );
 
       // 2. Scroll Scrub Parallax on Hero Elements
       if (heroRef.current) {
         gsap.to('.hero-parallax-bg', {
-          y: 120,
+          y: 100,
           ease: 'none',
           scrollTrigger: {
             trigger: heroRef.current,
@@ -232,31 +286,17 @@ export const LandingPage = () => {
             scrub: true,
           },
         });
-
-        gsap.to(heroBouquetRef.current, {
-          y: -60,
-          scale: 0.94,
-          opacity: 0.45,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: heroRef.current,
-            start: 'center center',
-            end: 'bottom top',
-            scrub: true,
-          },
-        });
       }
 
       // 3. Brand Story Narrative (Brocksbushes-inspired scroll scrub)
       if (storySectionRef.current) {
-        // Floating left monstera foliage moves upward
         if (storyLeftImgRef.current) {
           gsap.fromTo(
             storyLeftImgRef.current,
-            { y: 80, rotate: -6 },
+            { y: 70, rotate: -5 },
             {
-              y: -80,
-              rotate: 6,
+              y: -70,
+              rotate: 5,
               ease: 'none',
               scrollTrigger: {
                 trigger: storySectionRef.current,
@@ -268,33 +308,31 @@ export const LandingPage = () => {
           );
         }
 
-        // Floating right lily bloom moves with rotation
         if (storyRightImgRef.current) {
           gsap.fromTo(
             storyRightImgRef.current,
-            { y: 110, rotate: 8 },
+            { y: 90, rotate: 6 },
             {
-              y: -70,
-              rotate: -8,
+              y: -60,
+              rotate: -6,
               ease: 'none',
               scrollTrigger: {
                 trigger: storySectionRef.current,
                 start: 'top bottom',
                 end: 'bottom top',
-                scrub: 1.5,
+                scrub: 1.4,
               },
             }
           );
         }
 
-        // Quote text subtle reveal
         gsap.fromTo(
           storyQuoteRef.current,
-          { opacity: 0, y: 40 },
+          { opacity: 0, y: 35 },
           {
             opacity: 1,
             y: 0,
-            duration: 1.2,
+            duration: 1.1,
             ease: 'power3.out',
             scrollTrigger: {
               trigger: storySectionRef.current,
@@ -308,12 +346,12 @@ export const LandingPage = () => {
       if (studioCardsRef.current) {
         gsap.fromTo(
           '.experience-card-anim',
-          { y: 60, opacity: 0 },
+          { y: 50, opacity: 0 },
           {
             y: 0,
             opacity: 1,
-            duration: 1,
-            stagger: 0.2,
+            duration: 0.9,
+            stagger: 0.18,
             ease: 'power3.out',
             scrollTrigger: {
               trigger: studioCardsRef.current,
@@ -327,12 +365,12 @@ export const LandingPage = () => {
       if (stepsSectionRef.current) {
         gsap.fromTo(
           '.step-card-anim',
-          { y: 45, opacity: 0 },
+          { y: 40, opacity: 0 },
           {
             y: 0,
             opacity: 1,
-            duration: 0.85,
-            stagger: 0.15,
+            duration: 0.8,
+            stagger: 0.14,
             ease: 'power2.out',
             scrollTrigger: {
               trigger: stepsSectionRef.current,
@@ -369,16 +407,16 @@ export const LandingPage = () => {
           background: 'radial-gradient(ellipse at 50% 35%, #FFFDF9 0%, #FAF2E8 65%, #F2E4D2 100%)',
         }}
       >
-        {/* Layer 1: Background Ambient Glow & Drifting Petals */}
+        {/* Layer 1: Background Ambient Glow & Soft Bokeh */}
         <div
+          ref={bgParallaxRef}
           className="hero-parallax-bg"
           style={{
             position: 'absolute',
             inset: 0,
             pointerEvents: 'none',
             overflow: 'hidden',
-            transform: `translate3d(${mousePos.x * -10}px, ${mousePos.y * -10}px, 0)`,
-            transition: 'transform 0.1s linear',
+            willChange: 'transform',
           }}
         >
           {/* Soft background light blooms */}
@@ -439,16 +477,15 @@ export const LandingPage = () => {
 
         {/* Layer 2: Midground Crisp Drifting Petals & Leaves */}
         <div
+          ref={midParallaxRef}
           style={{
             position: 'absolute',
             inset: 0,
             pointerEvents: 'none',
             overflow: 'hidden',
-            transform: `translate3d(${mousePos.x * -22}px, ${mousePos.y * -22}px, 0)`,
-            transition: 'transform 0.1s linear',
+            willChange: 'transform',
           }}
         >
-          {/* Real Cutout Lily Petal Silhouette */}
           <div
             className="bokeh-midground-particle"
             style={{
@@ -498,8 +535,7 @@ export const LandingPage = () => {
             zIndex: 10,
             maxWidth: '560px',
             margin: '0 auto 24px',
-            transform: `translate3d(${mousePos.x * 12}px, ${mousePos.y * 12}px, 0) rotate(${mousePos.x * 1.5}deg)`,
-            transition: 'transform 0.15s ease-out',
+            willChange: 'transform',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -536,7 +572,7 @@ export const LandingPage = () => {
               />
             </div>
 
-            {/* Left Bloom: High-Fidelity Garden Rose */}
+            {/* Left Bloom: Garden Rose */}
             <div
               className="botanical-sway"
               style={{
@@ -563,7 +599,7 @@ export const LandingPage = () => {
               <FlowerVector id="lily" scale={1.35} />
             </div>
 
-            {/* Right Bloom: High-Fidelity Peony */}
+            {/* Right Bloom: Peony */}
             <div
               className="botanical-sway-counter"
               style={{
@@ -577,7 +613,7 @@ export const LandingPage = () => {
               <FlowerVector id="peony" scale={1.1} />
             </div>
 
-            {/* Accent Botanical: Delicate Sweet Pea */}
+            {/* Accent Botanical: Sweet Pea */}
             <div
               className="botanical-sway"
               style={{
@@ -726,13 +762,13 @@ export const LandingPage = () => {
 
         {/* Layer 5: Foreground High-Speed Bokeh Petals (Ultra Depth-of-Field) */}
         <div
+          ref={fgParallaxRef}
           style={{
             position: 'absolute',
             inset: 0,
             pointerEvents: 'none',
             overflow: 'hidden',
-            transform: `translate3d(${mousePos.x * 35}px, ${mousePos.y * 35}px, 0)`,
-            transition: 'transform 0.08s linear',
+            willChange: 'transform',
             zIndex: 30,
           }}
         >
@@ -816,12 +852,13 @@ export const LandingPage = () => {
 
         {/* Floating Cherries Ingredient (Right Upper) */}
         <div
+          ref={cherriesRef}
           className="story-floating-ingredient"
           style={{
             top: '20%',
             right: '18%',
             opacity: 0.75,
-            transform: `translateY(${mousePos.y * -15}px) rotate(12deg)`,
+            willChange: 'transform',
           }}
         >
           <ToppingVector id="cherries" scale={1.2} />
@@ -1042,7 +1079,7 @@ export const LandingPage = () => {
             }}
           >
             <div>
-              {/* Studio Icon & Dessert Stand Badge */}
+              {/* Studio Icon & Stand Badge */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px' }}>
                 <div
                   style={{
@@ -1255,7 +1292,6 @@ export const LandingPage = () => {
           overflow: 'hidden',
         }}
       >
-        {/* Subtle background floral glow */}
         <div
           style={{
             position: 'absolute',
