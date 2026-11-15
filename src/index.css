@@ -2180,8 +2180,70 @@ a {
   }
 }
 
+@keyframes botanicalSwayHarmonic {
+  0% {
+    transform: rotate(0deg) translateY(0);
+  }
+  30% {
+    transform: rotate(1.8deg) translateY(-2px);
+  }
+  70% {
+    transform: rotate(-1.4deg) translateY(1px);
+  }
+  100% {
+    transform: rotate(0deg) translateY(0);
+  }
+}
+
+@keyframes botanicalSwayCounter {
+  0% {
+    transform: rotate(0deg) translateY(0);
+  }
+  35% {
+    transform: rotate(-2deg) translateY(2px);
+  }
+  65% {
+    transform: rotate(1.2deg) translateY(-1px);
+  }
+  100% {
+    transform: rotate(0deg) translateY(0);
+  }
+}
+
+@keyframes gentleBreathe {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.02);
+  }
+}
+
+@keyframes loaderProgressGlow {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
 .organic-float {
   animation: floatOrganic 6.5s ease-in-out infinite alternate;
+}
+
+.botanical-sway {
+  transform-origin: bottom center;
+  animation: botanicalSwayHarmonic 7s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.botanical-sway-counter {
+  transform-origin: bottom center;
+  animation: botanicalSwayCounter 8.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.breathe-gentle {
+  animation: gentleBreathe 6s ease-in-out infinite;
 }
 
 .bokeh-foreground-particle {
@@ -2201,11 +2263,77 @@ a {
   animation: floatDriftSlow 14s ease-in-out infinite alternate-reverse;
 }
 
+/* Masked text reveal containers */
+.text-reveal-mask {
+  overflow: hidden;
+  display: block;
+}
+
+.text-reveal-child {
+  display: block;
+  transform: translateY(0);
+}
+
+/* Floating Ingredients on Brocksbushes story sections */
+.story-floating-ingredient {
+  position: absolute;
+  pointer-events: none;
+  will-change: transform;
+  filter: drop-shadow(0 14px 28px rgba(86, 29, 43, 0.16));
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Preloader styling */
+.cinematic-preloader-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: #FAF7F2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: all;
+  transition: transform 0.9s cubic-bezier(0.77, 0, 0.175, 1), opacity 0.6s ease;
+}
+
+.cinematic-preloader-curtain.loaded {
+  transform: translateY(-100%);
+  pointer-events: none;
+}
+
+.preloader-progress-track {
+  width: 200px;
+  height: 2px;
+  background: rgba(184, 89, 110, 0.15);
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+  margin-top: 24px;
+}
+
+.preloader-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #B8596E 0%, #E05283 50%, #CBA258 100%);
+  background-size: 200% 100%;
+  animation: loaderProgressGlow 2s linear infinite;
+  transition: width 0.15s ease-out;
+}
+
 /* Reduced motion preference */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .botanical-sway,
+  .botanical-sway-counter,
+  .breathe-gentle,
+  .bokeh-foreground-particle,
+  .bokeh-midground-particle,
+  .bokeh-background-particle {
+    animation: none !important;
+    transform: none !important;
   }
 }
