@@ -32,24 +32,91 @@ export const LandingPage = () => {
           background: 'radial-gradient(ellipse at 50% 25%, #FFFBF5 0%, #FAF2E8 75%, #F4E8D8 100%)',
         }}
       >
-        {/* Floating Petals Layer */}
+        {/* Floating Botanical Ingredients with Cinematic Depth-of-Field (Brocksbushes inspired) */}
         <div className="hero-petals" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}>
-          {[...Array(6)].map((_, i) => (
+          {/* Foreground bokeh-blurred floating petals */}
+          <div
+            className="bokeh-foreground-particle"
+            style={{
+              position: 'absolute',
+              top: '12%',
+              left: '8%',
+              width: '54px',
+              height: '54px',
+              borderRadius: '50%',
+              background: 'radial-gradient(circle at 35% 35%, #FFAEC0, #E05283)',
+              opacity: 0.82,
+              filter: 'blur(7px)',
+            }}
+          />
+          <div
+            className="bokeh-foreground-particle"
+            style={{
+              position: 'absolute',
+              bottom: '18%',
+              right: '9%',
+              width: '68px',
+              height: '68px',
+              borderRadius: '50%',
+              background: 'radial-gradient(circle at 35% 35%, #FFCCD5, #B8596E)',
+              opacity: 0.78,
+              filter: 'blur(8px)',
+              animationDelay: '2s',
+            }}
+          />
+          {/* Midground in-focus drifting petals & leaves */}
+          {[
+            { left: '16%', top: '65%', emoji: '🌸', size: '1.8rem', delay: '0s' },
+            { left: '82%', top: '22%', emoji: '🌺', size: '2rem', delay: '1.5s' },
+            { left: '26%', top: '24%', emoji: '🍃', size: '1.4rem', delay: '3s' },
+            { left: '74%', top: '70%', emoji: '✨', size: '1.2rem', delay: '4s' },
+          ].map((item, i) => (
             <span
               key={i}
+              className="bokeh-midground-particle"
               style={{
                 position: 'absolute',
-                left: `${10 + i * 16}%`,
-                top: `${15 + (i % 3) * 25}%`,
-                fontSize: `${1.2 + (i % 3) * 0.4}rem`,
-                opacity: 0.55,
-                animation: `floatPetal ${12 + i * 2}s infinite ease-in-out alternate`,
-                animationDelay: `${i * 1.5}s`,
+                left: item.left,
+                top: item.top,
+                fontSize: item.size,
+                opacity: 0.7,
+                animationDelay: item.delay,
+                filter: 'drop-shadow(0 6px 12px rgba(86,29,43,0.14))',
               }}
             >
-              🌸
+              {item.emoji}
             </span>
           ))}
+          {/* Background soft particles */}
+          <div
+            className="bokeh-background-particle"
+            style={{
+              position: 'absolute',
+              top: '40%',
+              left: '5%',
+              width: '24px',
+              height: '24px',
+              borderRadius: '50%',
+              background: '#F9C2CD',
+              opacity: 0.5,
+              filter: 'blur(3px)',
+            }}
+          />
+          <div
+            className="bokeh-background-particle"
+            style={{
+              position: 'absolute',
+              top: '30%',
+              right: '15%',
+              width: '28px',
+              height: '28px',
+              borderRadius: '50%',
+              background: '#E8D2BE',
+              opacity: 0.5,
+              filter: 'blur(3px)',
+              animationDelay: '3.5s',
+            }}
+          />
         </div>
 
         <div style={{ maxWidth: '860px', margin: '0 auto', position: 'relative', zIndex: 10 }}>

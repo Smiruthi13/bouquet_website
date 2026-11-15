@@ -2140,6 +2140,67 @@ a {
   }
 }
 
+/* Brocksbushes-style Depth-of-Field & Organic Floating Motion */
+@keyframes floatOrganic {
+  0% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(2.5deg);
+  }
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+}
+
+@keyframes floatDriftSlow {
+  0% {
+    transform: translate(0px, 0px) rotate(0deg);
+  }
+  33% {
+    transform: translate(6px, -12px) rotate(4deg);
+  }
+  66% {
+    transform: translate(-8px, -6px) rotate(-3deg);
+  }
+  100% {
+    transform: translate(0px, 0px) rotate(0deg);
+  }
+}
+
+@keyframes floatBokehForeground {
+  0% {
+    transform: translate3d(0, 0, 80px) rotate(0deg) scale(1);
+  }
+  50% {
+    transform: translate3d(10px, -18px, 80px) rotate(-8deg) scale(1.04);
+  }
+  100% {
+    transform: translate3d(0, 0, 80px) rotate(0deg) scale(1);
+  }
+}
+
+.organic-float {
+  animation: floatOrganic 6.5s ease-in-out infinite alternate;
+}
+
+.bokeh-foreground-particle {
+  filter: blur(5.5px);
+  pointer-events: none;
+  animation: floatBokehForeground 8s ease-in-out infinite alternate;
+}
+
+.bokeh-midground-particle {
+  pointer-events: none;
+  animation: floatDriftSlow 11s ease-in-out infinite alternate;
+}
+
+.bokeh-background-particle {
+  filter: blur(2.5px);
+  pointer-events: none;
+  animation: floatDriftSlow 14s ease-in-out infinite alternate-reverse;
+}
+
 /* Reduced motion preference */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

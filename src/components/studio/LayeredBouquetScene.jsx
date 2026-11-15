@@ -113,25 +113,89 @@ export const LayeredBouquetScene = ({
       onPointerLeave={handlePointerLeave}
       style={{
         position: 'relative',
-        width: `${340 * scale}px`,
-        height: `${440 * scale}px`,
+        width: `${360 * scale}px`,
+        height: `${460 * scale}px`,
         margin: '0 auto',
-        perspective: '1000px',
+        perspective: '1200px',
         userSelect: 'none',
       }}
     >
-      {/* 2.5D Tilting Rig */}
+      {/* 1. EDITORIAL BACKGROUND WATERMARK (Brocksbushes inspired prestige typography) */}
       <div
-        className="bouquet-scene-rig"
+        style={{
+          position: 'absolute',
+          top: '35%',
+          left: '50%',
+          transform: `translate(-50%, -50%) translate3d(${tilt.x * -0.4}px, ${tilt.y * -0.4}px, -100px)`,
+          fontFamily: 'DM Serif Display, Cormorant Garamond, serif',
+          fontSize: `${130 * scale}px`,
+          fontWeight: 400,
+          color: '#561D2B',
+          opacity: 0.045,
+          letterSpacing: '8px',
+          pointerEvents: 'none',
+          zIndex: 1,
+          lineHeight: 1,
+        }}
+      >
+        BLOOM
+      </div>
+
+      {/* 2. BACKGROUND FLOATING BOTANICAL PARTICLES (Soft focus, slower drift) */}
+      <div
+        className="bokeh-background-particle"
+        style={{
+          position: 'absolute',
+          top: '15%',
+          left: '10%',
+          transform: `translate3d(${tilt.x * -0.6}px, ${tilt.y * -0.6}px, -60px)`,
+          zIndex: 2,
+        }}
+      >
+        <span style={{ fontSize: '1.4rem', opacity: 0.7 }}>🌸</span>
+      </div>
+      <div
+        className="bokeh-background-particle"
+        style={{
+          position: 'absolute',
+          top: '25%',
+          right: '8%',
+          transform: `translate3d(${tilt.x * -0.5}px, ${tilt.y * -0.5}px, -50px)`,
+          zIndex: 2,
+        }}
+      >
+        <span style={{ fontSize: '1.1rem', opacity: 0.65 }}>🍃</span>
+      </div>
+
+      {/* 3. 2.5D TILTING HERO RIG WITH ORGANIC CONTINUOUS DRIFT */}
+      <div
+        className="bouquet-scene-rig organic-float"
         style={{
           position: 'relative',
           width: '100%',
           height: '100%',
           transform: `rotateY(${tilt.x}deg) rotateX(${tilt.y}deg)`,
-          transition: 'transform 0.15s ease-out',
+          transition: 'transform 0.18s cubic-bezier(0.22, 1, 0.36, 1)',
           transformStyle: 'preserve-3d',
         }}
       >
+        {/* Soft Dynamic Contact Shadow on Studio Table Plane */}
+        <div
+          style={{
+            position: 'absolute',
+            bottom: '4px',
+            left: '50%',
+            width: '180px',
+            height: '24px',
+            borderRadius: '50%',
+            background: 'radial-gradient(ellipse at 50% 50%, rgba(42, 16, 22, 0.3) 0%, rgba(42, 16, 22, 0) 70%)',
+            transform: `translateX(-50%) translate3d(${tilt.x * -0.8}px, ${tilt.y * -0.5}px, -40px) scale(${1 + Math.abs(tilt.x) * 0.01})`,
+            pointerEvents: 'none',
+            zIndex: 3,
+            filter: 'blur(4px)',
+          }}
+        />
+
         {/* Layer 1: Wrapping Back Paper */}
         <div
           style={{
@@ -143,10 +207,10 @@ export const LayeredBouquetScene = ({
             pointerEvents: 'none',
           }}
         >
-          <WrappingBack wrapping={activeWrapping} scale={scale} />
+          <WrappingBack wrappingId={activeWrapping.id} width={320 * scale} height={400 * scale} />
         </div>
 
-        {/* Layer 2: Foliage Sprigs (behind blooms, fanned outwards) */}
+        {/* Layer 2: Foliage Sprigs (behind blooms, fanned outwards with organic depth) */}
         <div
           style={{
             position: 'absolute',
@@ -171,7 +235,7 @@ export const LayeredBouquetScene = ({
           </div>
         </div>
 
-        {/* Layer 3: Dynamic Flowers (Layered Stems with deterministic positioning) */}
+        {/* Layer 3: Dynamic Flowers (Layered Stems with deterministic botanical fan) */}
         <div
           style={{
             position: 'absolute',
@@ -196,7 +260,7 @@ export const LayeredBouquetScene = ({
                 animationDelay: `${stem.delay}s`,
                 transformOrigin: '50% 90%',
                 transition: 'all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)',
-                filter: 'drop-shadow(0 4px 6px rgba(0,0,0,0.12))',
+                filter: 'drop-shadow(0 6px 12px rgba(86,29,43,0.18))',
               }}
             >
               <FlowerVector id={stem.id} color={stem.color} scale={1} />
@@ -213,16 +277,17 @@ export const LayeredBouquetScene = ({
                 width: '180px',
                 textAlign: 'center',
                 padding: '12px 16px',
-                background: 'rgba(255,255,255,0.85)',
+                background: 'rgba(255,255,255,0.88)',
                 backdropFilter: 'blur(8px)',
                 borderRadius: '16px',
-                border: '1px dashed #D48C9A',
+                border: '1.5px dashed #D48C9A',
                 color: '#8A1C24',
                 fontSize: '0.85rem',
-                fontWeight: '500',
+                fontWeight: '600',
+                boxShadow: '0 8px 24px rgba(86,29,43,0.08)',
               }}
             >
-              🌸 Select 1 to 12 blooms to assemble your bouquet
+              🌸 Select 1 to 12 blooms to arrange your bouquet
             </div>
           )}
         </div>
@@ -238,7 +303,7 @@ export const LayeredBouquetScene = ({
             pointerEvents: 'none',
           }}
         >
-          <WrappingFront wrapping={activeWrapping} scale={scale} />
+          <WrappingFront wrappingId={activeWrapping.id} width={320 * scale} height={400 * scale} />
         </div>
 
         {/* Layer 5: Ribbon & Bow Tied at Gather */}
@@ -251,7 +316,7 @@ export const LayeredBouquetScene = ({
             zIndex: 50,
           }}
         >
-          <RibbonBow ribbon={activeRibbon} scale={scale} />
+          <RibbonBow ribbonId={activeRibbon.id} scale={scale} />
         </div>
 
         {/* Optional Attached Note Preview */}
@@ -283,6 +348,32 @@ export const LayeredBouquetScene = ({
             {note.text.length > 90 ? '...' : ''}
           </div>
         )}
+      </div>
+
+      {/* 4. FOREGROUND FLOATING CINEMATIC BOKEH PARTICLES (Brocksbushes depth-of-field) */}
+      <div
+        className="bokeh-foreground-particle"
+        style={{
+          position: 'absolute',
+          bottom: '22%',
+          left: '4%',
+          transform: `translate3d(${tilt.x * 1.8}px, ${tilt.y * 1.8}px, 80px)`,
+          zIndex: 70,
+        }}
+      >
+        <div style={{ width: '38px', height: '38px', borderRadius: '50%', background: 'radial-gradient(circle at 35% 35%, #FFAEC0, #E05283)', opacity: 0.85 }} />
+      </div>
+      <div
+        className="bokeh-foreground-particle"
+        style={{
+          position: 'absolute',
+          top: '20%',
+          right: '5%',
+          transform: `translate3d(${tilt.x * 2.2}px, ${tilt.y * 2.2}px, 90px)`,
+          zIndex: 70,
+        }}
+      >
+        <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: 'radial-gradient(circle at 35% 35%, #FFF0F4, #D48C9A)', opacity: 0.8 }} />
       </div>
     </div>
   );
