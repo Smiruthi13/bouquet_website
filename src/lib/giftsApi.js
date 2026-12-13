@@ -3,7 +3,7 @@ import { supabase } from '../supabaseClient';
 const DRAFT_STORAGE_KEY = 'petal_crumb_active_draft';
 const LOCAL_GIFTS_KEY = 'petal_crumb_local_creations';
 
-// Cryptographically secure lowercase URL-safe slug (clean, unguessable, no lookalike chars)
+// Cryptographically secure lowercase URL-safe fallback slug (only used if offline)
 export function generateSecureSlug() {
   const chars = '23456789abcdefghjkmnpqrstuvwxyz';
   const array = new Uint8Array(12);
@@ -21,7 +21,7 @@ export async function hashPasscode(passcode) {
   const msgUint8 = new TextEncoder().encode(passcode.trim());
   const hashBuffer = await window.crypto.subtle.digest('SHA-256', msgUint8);
   const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+  return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 // Local draft management
@@ -44,7 +44,7 @@ export function getDraft() {
   try {
     const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
     return raw ? JSON.parse(raw) : null;
-  } catch (err) {
+  } catch {
     return null;
   }
 }
@@ -52,10 +52,9 @@ export function getDraft() {
 export function clearDraft() {
   try {
     localStorage.removeItem(DRAFT_STORAGE_KEY);
-  } catch (err) {}
+  } catch {}
 }
 
-// Local creations backup
 function getLocalGifts() {
   try {
     const raw = localStorage.getItem(LOCAL_GIFTS_KEY);
@@ -67,14 +66,32 @@ function getLocalGifts() {
 
 function saveLocalGift(gift) {
   try {
+    if (!gift?.public_slug) return;
     const existing = getLocalGifts();
     const cleanSlug = gift.public_slug.toLowerCase().trim();
-    const filtered = existing.filter(g => g.id !== gift.id && g.public_slug?.toLowerCase().trim() !== cleanSlug);
+    const filtered = existing.filter(
+      (g) => g.id !== gift.id && g.public_slug?.toLowerCase().trim() !== cleanSlug
+    );
     localStorage.setItem(LOCAL_GIFTS_KEY, JSON.stringify([{ ...gift, public_slug: cleanSlug }, ...filtered]));
   } catch {}
 }
 
-// 1. Create Gift (Both Authenticated & Guest Mode)
+// Validate gift payload before sending to DB
+export function validateGiftConfiguration(giftType, configuration) {
+  if (!configuration || typeof configuration !== 'object') {
+    return { valid: false, error: 'Gift configuration is missing.' };
+  }
+  if (giftType === 'bouquet') {
+    const flowers = Array.isArray(configuration.flowers) ? configuration.flowers : [];
+    const total = flowers.reduce((sum, item) => sum + (Number(item?.qty) || 0), 0);
+    if (total < 1 || total > 12) {
+      return { valid: false, error: 'Bouquets must include between 1 and 12 stems.' };
+    }
+  }
+  return { valid: true };
+}
+
+// 1. Create Gift (Prefers SECURITY DEFINER create_public_gift RPC so anon & auth both succeed cleanly)
 export async function createGift({
   giftType,
   recipientName,
@@ -87,72 +104,136 @@ export async function createGift({
   passcode = null,
   thumbnailPath = null,
 }) {
-  const { data: { session } } = await supabase.auth.getSession();
+  const validation = validateGiftConfiguration(giftType, configuration);
+  if (!validation.valid) {
+    return { success: false, error: validation.error };
+  }
+
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
   const user = session?.user;
 
-  const publicSlug = generateSecureSlug();
   const passcodeHash = passcode ? await hashPasscode(passcode) : null;
-
-  const payload = {
-    creator_id: user?.id || null, // null for guest, auth.uid() for logged-in user
-    gift_type: giftType,
-    recipient_name: (recipientName || 'Someone Special').trim(),
-    sender_name: (senderName || '').trim(),
-    occasion: occasion || 'Just Because',
-    configuration: {
-      schemaVersion: 2,
-      ...configuration,
-    },
-    public_slug: publicSlug,
-    is_public: isPublic,
-    reveal_at: revealAt ? new Date(revealAt).toISOString() : null,
-    expires_at: expiresAt ? new Date(expiresAt).toISOString() : null,
-    passcode_hash: passcodeHash,
-    thumbnail_path: thumbnailPath,
+  const cleanRecipient = (recipientName || 'Someone Special').trim();
+  const cleanSender = (senderName || '').trim();
+  const cleanOccasion = (occasion || 'Just Because').trim();
+  const normalizedConfig = {
+    schemaVersion: 3,
+    ...configuration,
   };
+  const isoReveal = revealAt ? new Date(revealAt).toISOString() : null;
+  const isoExpires = expiresAt ? new Date(expiresAt).toISOString() : null;
 
-  // Insert into Supabase
+  // Attempt 1: SECURITY DEFINER RPC (works for both guests and signed-in users, server generates cryptographic slug)
   try {
-    const { data, error } = await supabase
-      .from('gifts')
-      .insert([payload])
-      .select()
-      .single();
+    const { data: rpcData, error: rpcError } = await supabase.rpc('create_public_gift', {
+      p_gift_type: giftType,
+      p_recipient_name: cleanRecipient,
+      p_sender_name: cleanSender,
+      p_occasion: cleanOccasion,
+      p_configuration: normalizedConfig,
+      p_is_public: isPublic,
+      p_reveal_at: isoReveal,
+      p_expires_at: isoExpires,
+      p_passcode_hash: passcodeHash,
+      p_thumbnail_path: thumbnailPath,
+    });
 
-    if (error) {
-      console.warn('[Petal & Crumb] Supabase insert warning:', error.message);
-      // Fallback for offline/local development
-      const localGift = {
-        ...payload,
-        id: 'local-' + publicSlug,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      };
-      saveLocalGift(localGift);
+    if (!rpcError && rpcData?.public_slug) {
+      saveLocalGift({ ...rpcData, localOnly: false });
       clearDraft();
-      return { success: true, gift: localGift, fallback: true };
+      return { success: true, gift: rpcData, localOnly: false };
     }
 
-    saveLocalGift(data);
-    clearDraft();
-    return { success: true, gift: data };
+    // Attempt 2: Authenticated table insert fallback if older migration is present without create_public_gift RPC
+    if (user && rpcError) {
+      const fallbackSlug = generateSecureSlug();
+      const { data: insertData, error: insertError } = await supabase
+        .from('gifts')
+        .insert([
+          {
+            creator_id: user.id,
+            gift_type: giftType,
+            recipient_name: cleanRecipient,
+            sender_name: cleanSender,
+            occasion: cleanOccasion,
+            configuration: normalizedConfig,
+            public_slug: fallbackSlug,
+            is_public: isPublic,
+            reveal_at: isoReveal,
+            expires_at: isoExpires,
+            passcode_hash: passcodeHash,
+            thumbnail_path: thumbnailPath,
+          },
+        ])
+        .select()
+        .single();
+
+      if (!insertError && insertData) {
+        saveLocalGift({ ...insertData, localOnly: false });
+        clearDraft();
+        return { success: true, gift: insertData, localOnly: false };
+      }
+    }
+
+    console.warn('[Petal & Crumb] Remote Supabase save failed:', rpcError?.message);
   } catch (err) {
-    console.error('[Petal & Crumb] Exception creating gift:', err);
-    const localGift = {
-      ...payload,
-      id: 'local-' + publicSlug,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
-    saveLocalGift(localGift);
-    clearDraft();
-    return { success: true, gift: localGift, fallback: true };
+    console.warn('[Petal & Crumb] Network exception saving gift:', err);
   }
+
+  // Fallback ONLY for local preview — flagged transparently via `localOnly: true` so Share UI warns the user
+  const localSlug = generateSecureSlug();
+  const localGift = {
+    id: `local-${localSlug}`,
+    creator_id: user?.id || null,
+    gift_type: giftType,
+    recipient_name: cleanRecipient,
+    sender_name: cleanSender,
+    occasion: cleanOccasion,
+    configuration: normalizedConfig,
+    public_slug: localSlug,
+    is_public: isPublic,
+    reveal_at: isoReveal,
+    expires_at: isoExpires,
+    passcode_hash: passcodeHash,
+    thumbnail_path: thumbnailPath,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    localOnly: true,
+  };
+  saveLocalGift(localGift);
+  clearDraft();
+  return {
+    success: true,
+    gift: localGift,
+    localOnly: true,
+    error: 'Remote database unavailable — saved to local browser cache only.',
+  };
 }
 
-// 2. List Creator's Gifts
+// 2. Fetch Single Gift for Editing (?edit=<id>)
+export async function getGiftById(giftId) {
+  if (!giftId) return null;
+
+  if (!String(giftId).startsWith('local-')) {
+    try {
+      const { data, error } = await supabase.from('gifts').select('*').eq('id', giftId).maybeSingle();
+      if (!error && data) return data;
+    } catch (err) {
+      console.warn('[Petal & Crumb] Failed loading gift by id:', err);
+    }
+  }
+
+  const local = getLocalGifts();
+  return local.find((g) => g.id === giftId) || null;
+}
+
+// 3. List Creator's Gifts
 export async function listMyGifts() {
-  const { data: { session } } = await supabase.auth.getSession();
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
   const user = session?.user;
 
   let remoteGifts = [];
@@ -173,27 +254,24 @@ export async function listMyGifts() {
   }
 
   const local = getLocalGifts();
-  const seenSlugs = new Set(remoteGifts.map(g => g.public_slug?.toLowerCase().trim()));
+  const seenSlugs = new Set(remoteGifts.map((g) => g.public_slug?.toLowerCase().trim()));
   const merged = [...remoteGifts];
   for (const item of local) {
     if (!seenSlugs.has(item.public_slug?.toLowerCase().trim())) {
       merged.push(item);
     }
   }
-
   return merged;
 }
 
-// 3. Get Public Gift via RPC with Distinct Diagnostic States
+// 4. Get Public Gift via RPC with Distinct Diagnostic States
 export async function getPublicGift(rawSlug, passcode = null) {
-  if (!rawSlug) {
+  if (!rawSlug || typeof rawSlug !== 'string' || !rawSlug.trim()) {
     return { status: 'invalid_link', message: 'No gift link was provided.' };
   }
 
-  const slug = rawSlug.trim().toLowerCase();
-  console.log('[Petal & Crumb] Looking up gift with slug:', slug);
+  const slug = decodeURIComponent(rawSlug).trim().toLowerCase();
 
-  // 1. Attempt Supabase RPC
   let rpcFailed = false;
   try {
     const { data, error } = await supabase.rpc('get_public_gift', {
@@ -202,23 +280,25 @@ export async function getPublicGift(rawSlug, passcode = null) {
     });
 
     if (error) {
-      console.warn('[Petal & Crumb] RPC error:', error);
+      if (import.meta.env.DEV) {
+        console.warn('[Petal & Crumb] RPC get_public_gift error:', error);
+      }
       rpcFailed = true;
     } else if (data) {
-      console.log('[Petal & Crumb] RPC returned:', data.status);
       return data;
     }
   } catch (err) {
-    console.warn('[Petal & Crumb] Network/fetch error on RPC:', err);
+    if (import.meta.env.DEV) {
+      console.warn('[Petal & Crumb] Network error on get_public_gift:', err);
+    }
     rpcFailed = true;
   }
 
-  // 2. Check local creations cache (for local dev & offline testing)
+  // Local dev/preview cache fallback (for local-only testing)
   const local = getLocalGifts();
-  const match = local.find(g => g.public_slug?.toLowerCase().trim() === slug);
+  const match = local.find((g) => g.public_slug?.toLowerCase().trim() === slug);
 
   if (match) {
-    console.log('[Petal & Crumb] Found in local registry cache:', match.public_slug);
     if (match.is_public === false) {
       return { status: 'disabled', message: 'This gift has been disabled by its creator.' };
     }
@@ -269,30 +349,29 @@ export async function getPublicGift(rawSlug, passcode = null) {
     };
   }
 
-  // If network/RPC failed and not found locally, report network_error instead of masking as not_found
   if (rpcFailed) {
     return {
       status: 'network_error',
-      message: 'Unable to reach the gifting studio server. Please check your network connection or verify that the database migration is active.',
+      message:
+        'Unable to reach the gifting server. Verify VITE_SUPABASE_URL and ensure the Supabase SQL migrations are applied.',
     };
   }
 
-  // Truly missing slug
   return {
     status: 'not_found',
-    message: 'This gift link does not exist. Please check the spelling or ask the creator for a new link.',
+    message: 'This gift link does not exist. Please check the URL or ask the creator for a fresh link.',
   };
 }
 
-// 4. Record Gift Open
+// 5. Record Gift Open
 export async function recordGiftOpen(slug) {
   if (!slug) return;
   try {
     await supabase.rpc('record_gift_open', { p_slug: slug.trim().toLowerCase() });
-  } catch (err) {}
+  } catch {}
 }
 
-// 5. Submit Recipient Reaction
+// 6. Submit Recipient Reaction
 export async function submitGiftReaction(slug, reaction, message = '') {
   if (!slug || !reaction) return false;
   try {
@@ -302,56 +381,65 @@ export async function submitGiftReaction(slug, reaction, message = '') {
       p_message: message.trim(),
     });
     if (!error && data) return true;
-  } catch (err) {}
-  return true;
+  } catch {}
+  return false;
 }
 
-// 6. Update Gift
+// 7. Update Gift
 export async function updateGift(giftId, updates) {
-  const { data: { session } } = await supabase.auth.getSession();
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
   const user = session?.user;
 
-  if (updates.passcode) {
-    updates.passcode_hash = await hashPasscode(updates.passcode);
-    delete updates.passcode;
+  const cleanUpdates = { ...updates };
+  if (cleanUpdates.passcode) {
+    cleanUpdates.passcode_hash = await hashPasscode(cleanUpdates.passcode);
+    delete cleanUpdates.passcode;
   }
 
-  if (user && !giftId.startsWith('local-')) {
-    const { data, error } = await supabase
-      .from('gifts')
-      .update(updates)
-      .eq('id', giftId)
-      .eq('creator_id', user.id)
-      .select()
-      .single();
+  if (user && giftId && !String(giftId).startsWith('local-')) {
+    try {
+      const { data, error } = await supabase
+        .from('gifts')
+        .update(cleanUpdates)
+        .eq('id', giftId)
+        .eq('creator_id', user.id)
+        .select()
+        .single();
 
-    if (!error && data) {
-      saveLocalGift(data);
-      return { success: true, gift: data };
+      if (!error && data) {
+        saveLocalGift({ ...data, localOnly: false });
+        return { success: true, gift: data, localOnly: false };
+      }
+    } catch (err) {
+      console.warn('[Petal & Crumb] Failed updating remote gift:', err);
     }
   }
 
   const local = getLocalGifts();
-  const idx = local.findIndex(g => g.id === giftId);
+  const idx = local.findIndex((g) => g.id === giftId);
   if (idx !== -1) {
-    local[idx] = { ...local[idx], ...updates, updated_at: new Date().toISOString() };
+    local[idx] = { ...local[idx], ...cleanUpdates, updated_at: new Date().toISOString() };
     localStorage.setItem(LOCAL_GIFTS_KEY, JSON.stringify(local));
-    return { success: true, gift: local[idx] };
+    return { success: true, gift: local[idx], localOnly: true };
   }
 
-  return { success: false, error: 'Gift not found' };
+  return { success: false, error: 'Gift not found or permission denied.' };
 }
 
-// 7. Delete Gift
+// 8. Delete Gift
 export async function deleteGift(giftId) {
-  const { data: { session } } = await supabase.auth.getSession();
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
   const user = session?.user;
 
-  if (user && !giftId.startsWith('local-')) {
+  if (user && giftId && !String(giftId).startsWith('local-')) {
     await supabase.from('gifts').delete().eq('id', giftId).eq('creator_id', user.id);
   }
 
-  const local = getLocalGifts().filter(g => g.id !== giftId);
+  const local = getLocalGifts().filter((g) => g.id !== giftId);
   localStorage.setItem(LOCAL_GIFTS_KEY, JSON.stringify(local));
   return { success: true };
 }

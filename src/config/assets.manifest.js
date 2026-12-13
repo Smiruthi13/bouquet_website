@@ -40,6 +40,18 @@ export const ASSETS_MANIFEST = {
     count: CAKE_STYLES.length,
     items: CAKE_STYLES.reduce((acc, c) => ({ ...acc, [c.id]: c }), {}),
   },
+  sponges: {
+    count: SPONGES_CONFIG.length,
+    items: SPONGES_CONFIG.reduce((acc, s) => ({ ...acc, [s.id]: s }), {}),
+  },
+  creams: {
+    count: CREAMS_CONFIG.length,
+    items: CREAMS_CONFIG.reduce((acc, c) => ({ ...acc, [c.id]: c }), {}),
+  },
+  hamper: {
+    count: HAMPER_CONFIG.boxes.length,
+    items: HAMPER_CONFIG.boxes.reduce((acc, h) => ({ ...acc, [h.id]: h }), {}),
+  },
   toppings: {
     count: TOPPINGS_CONFIG.length,
     items: TOPPINGS_CONFIG.reduce((acc, t) => ({ ...acc, [t.id]: t }), {}),

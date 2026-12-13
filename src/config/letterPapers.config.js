@@ -1,4 +1,4 @@
-// 6 Letter Papers, Handwritten Typography & Wax Seals for the Sweet Letter Studio
+// 6 Letter Papers, Handwritten Typography & Wax Seals (Zero Emojis)
 export const LETTER_PAPERS_CONFIG = [
   {
     id: 'cream_lined',
@@ -20,7 +20,7 @@ export const LETTER_PAPERS_CONFIG = [
   },
   {
     id: 'vintage_parchment',
-    name: 'Antique Tea-Stained Parchment',
+    name: 'Tea-Stained Parchment',
     bg: '#EFE2CC',
     textColor: '#341F14',
     borderColor: '#C7B194',
@@ -29,7 +29,7 @@ export const LETTER_PAPERS_CONFIG = [
   },
   {
     id: 'pastel_watercolour',
-    name: 'Pastel Watercolour Wash',
+    name: 'Rosewater Wash',
     bg: '#F8EEF2',
     textColor: '#402434',
     borderColor: '#E8B4C8',
@@ -47,7 +47,7 @@ export const LETTER_PAPERS_CONFIG = [
   },
   {
     id: 'minimal_white',
-    name: 'Modern Minimal Alabaster',
+    name: 'Alabaster Cotton',
     bg: '#FFFFFF',
     textColor: '#1A1817',
     borderColor: '#E2DCD5',
@@ -57,18 +57,18 @@ export const LETTER_PAPERS_CONFIG = [
 ];
 
 export const WAX_SEALS_CONFIG = [
-  { id: 'rose', name: 'Vintage Rose Seal', color: '#8A1C24', icon: '🌹' },
-  { id: 'heart', name: 'Love Heart Seal', color: '#B32638', icon: '❤️' },
-  { id: 'monogram', name: 'Petal & Crumb Monogram', color: '#B08838', icon: '✨' },
-  { id: 'botanical', name: 'Olive Branch Seal', color: '#4A6B4C', icon: '🌿' },
-  { id: 'stars', name: 'Stardust Seal', color: '#2B315E', icon: '⭐' },
+  { id: 'rose', name: 'Vintage Rose Crest', color: '#8A1C24', monogram: 'R' },
+  { id: 'heart', name: 'Atelier Heart Crest', color: '#B32638', monogram: '♥' },
+  { id: 'monogram', name: 'Petal & Crumb Crest', color: '#B08838', monogram: 'P&C' },
+  { id: 'botanical', name: 'Olive Sprig Crest', color: '#4A6B4C', monogram: 'O' },
+  { id: 'stars', name: 'Celestial Star Crest', color: '#2B315E', monogram: '✦' },
 ];
 
 export const NOTE_CARDS_CONFIG = [
-  { id: 'kraft_tag', name: 'Rustic Kraft Tag', bg: '#C8A882', text: '#2A1B10' },
-  { id: 'pressed_paper', name: 'Pressed Bloom Paper', bg: '#F8F4EB', text: '#2E3524' },
-  { id: 'ivory_card', name: 'Ivory Gilded Card', bg: '#FAF8F2', text: '#3E2F20' },
-  { id: 'lined_note', name: 'Notebook Leaf', bg: '#FFFDF9', text: '#1E2530' },
-  { id: 'watercolour', name: 'Rosewater Wash', bg: '#FCEEF1', text: '#4A202A' },
-  { id: 'minimal_card', name: 'Pure Minimalist White', bg: '#FFFFFF', text: '#1A1A1A' },
+  { id: 'kraft_tag', name: 'Rustic Kraft Tag', bg: '#E6D6BC', text: '#2A1B10', border: '#B9A07D' },
+  { id: 'pressed_paper', name: 'Pressed Bloom Paper', bg: '#F8F4EB', text: '#2E3524', border: '#C9D2C4' },
+  { id: 'ivory_card', name: 'Ivory Gilded Card', bg: '#FAF8F2', text: '#3E2F20', border: '#D7C5A2' },
+  { id: 'lined_note', name: 'Atelier Notebook', bg: '#FFFDF9', text: '#1E2530', border: '#D5CFC5' },
+  { id: 'watercolour', name: 'Rosewater Wash', bg: '#FCEEF1', text: '#4A202A', border: '#E4B9C4' },
+  { id: 'minimal_card', name: 'Minimalist Alabaster', bg: '#FFFFFF', text: '#1A1A1A', border: '#DDD6CE' },
 ];

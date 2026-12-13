@@ -1,139 +1,149 @@
-import React, { useState } from 'react';
-import { SPONGES_CONFIG, CREAMS_CONFIG, TOPPINGS_CONFIG, CAKE_STYLES } from '../../config/dessert.config';
+import React, { useId } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { SPONGES_CONFIG, CREAMS_CONFIG } from '../../config/dessert.config';
+import { FlowerVector } from './floralAssets';
 
-// Topping Vector Components with Watercolour Texture Highlights
+const INK = '#2A1E1B';
+
+/**
+ * Hand-Inked Watercolour Patisserie Topping Illustrations
+ */
 export const ToppingVector = ({ id, scale = 1, style = {} }) => {
+  const uid = useId().replace(/:/g, '');
   switch (id) {
     case 'strawberries':
       return (
-        <svg viewBox="0 0 40 45" width={32 * scale} height={36 * scale} style={style}>
+        <svg viewBox="0 0 40 44" width={30 * scale} height={33 * scale} style={style}>
           <defs>
-            <radialGradient id="berryWash" cx="35%" cy="30%" r="65%">
+            <radialGradient id={`berry-${uid}`} cx="38%" cy="32%" r="68%">
               <stop offset="0%" stopColor="#FF7A88" />
-              <stop offset="60%" stopColor="#DE2A3E" />
-              <stop offset="100%" stopColor="#8A0C18" />
+              <stop offset="65%" stopColor="#D62839" />
+              <stop offset="100%" stopColor="#850E1A" />
             </radialGradient>
           </defs>
-          <path d="M20 8 C32 8 36 24 20 42 C4 24 8 8 20 8 Z" fill="url(#berryWash)" stroke="#9C1420" strokeWidth="0.8" />
-          {/* Seeds */}
-          <circle cx="16" cy="18" r="1.1" fill="#FFF2A3" />
-          <circle cx="24" cy="18" r="1.1" fill="#FFF2A3" />
-          <circle cx="20" cy="26" r="1" fill="#FFF2A3" />
-          <circle cx="15" cy="30" r="0.8" fill="#FFF2A3" />
-          <circle cx="25" cy="30" r="0.8" fill="#FFF2A3" />
-          {/* Calyx leaves */}
-          <path d="M12 8 Q20 3 28 8 Q24 13 20 10 Q16 13 12 8 Z" fill="#3E7D32" />
+          <path d="M 20 9 C 32 9 35 23 20 40 C 5 23 8 9 20 9 Z" fill={`url(#berry-${uid})`} stroke={INK} strokeWidth="1.2" />
+          <circle cx="15" cy="18" r="1" fill="#FBE69A" />
+          <circle cx="24" cy="18" r="1" fill="#FBE69A" />
+          <circle cx="20" cy="25" r="1" fill="#FBE69A" />
+          <circle cx="16" cy="30" r="0.9" fill="#FBE69A" />
+          <circle cx="24" cy="30" r="0.9" fill="#FBE69A" />
+          <path d="M 11 9 Q 20 3 29 9 Q 24 14 20 11 Q 16 14 11 9 Z" fill="#467647" stroke={INK} strokeWidth="0.9" />
         </svg>
       );
 
     case 'cherries':
       return (
-        <svg viewBox="0 0 42 48" width={34 * scale} height={38 * scale} style={style}>
-          <defs>
-            <radialGradient id="cherryWash" cx="35%" cy="30%" r="70%">
-              <stop offset="0%" stopColor="#E63956" />
-              <stop offset="65%" stopColor="#8E081F" />
-              <stop offset="100%" stopColor="#4A000D" />
-            </radialGradient>
-          </defs>
-          {/* Stem arch */}
-          <path d="M16 22 Q24 4 36 2" stroke="#5D7344" strokeWidth="1.8" fill="none" strokeLinecap="round" />
-          <path d="M28 22 Q32 10 36 2" stroke="#5D7344" strokeWidth="1.6" fill="none" strokeLinecap="round" />
-          <circle cx="16" cy="30" r="11" fill="url(#cherryWash)" stroke="#5E000A" strokeWidth="0.8" />
-          <ellipse cx="12" cy="25" rx="3.5" ry="2" fill="#FFFFFF" opacity="0.45" transform="rotate(-30 12 25)" />
-          <circle cx="29" cy="32" r="10" fill="url(#cherryWash)" stroke="#5E000A" strokeWidth="0.8" />
-          <ellipse cx="26" cy="28" rx="3" ry="1.8" fill="#FFFFFF" opacity="0.4" transform="rotate(-30 26 28)" />
+        <svg viewBox="0 0 44 48" width={32 * scale} height={35 * scale} style={style}>
+          <path d="M 15 24 Q 24 5 35 3" stroke="#597244" strokeWidth="1.7" fill="none" strokeLinecap="round" />
+          <path d="M 29 25 Q 32 12 35 3" stroke="#597244" strokeWidth="1.5" fill="none" strokeLinecap="round" />
+          <circle cx="15" cy="31" r="9.5" fill="#9E1126" stroke={INK} strokeWidth="1.15" />
+          <ellipse cx="12" cy="27" rx="3" ry="1.8" fill="#FFFFFF" opacity="0.45" transform="rotate(-25 12 27)" />
+          <circle cx="29" cy="33" r="9" fill="#8C0D20" stroke={INK} strokeWidth="1.15" />
+          <ellipse cx="26" cy="29" rx="2.6" ry="1.6" fill="#FFFFFF" opacity="0.4" transform="rotate(-25 26 29)" />
         </svg>
       );
 
     case 'blueberries':
       return (
-        <svg viewBox="0 0 30 30" width={24 * scale} height={24 * scale} style={style}>
-          <circle cx="15" cy="15" r="11" fill="#2C3454" stroke="#1A2038" strokeWidth="0.8" />
-          <circle cx="15" cy="15" r="3.5" fill="#141829" />
-          <ellipse cx="11" cy="10" rx="3" ry="1.5" fill="#7582B3" opacity="0.45" />
+        <svg viewBox="0 0 32 32" width={22 * scale} height={22 * scale} style={style}>
+          <circle cx="16" cy="16" r="10.5" fill="#323B60" stroke={INK} strokeWidth="1.15" />
+          <path d="M 13 11 L 16 14 L 19 11 L 17 16 L 19 19 L 15 17 L 12 19 L 14 15 Z" fill="#1C223D" />
+          <ellipse cx="11" cy="11" rx="2.8" ry="1.5" fill="#8E9CCF" opacity="0.45" />
         </svg>
       );
 
     case 'chocolate_chips':
       return (
-        <svg viewBox="0 0 30 30" width={22 * scale} height={22 * scale} style={style}>
-          <path d="M15 4 C24 10 24 24 15 26 C6 24 6 10 15 4 Z" fill="#3D2115" stroke="#25120A" strokeWidth="0.8" />
+        <svg viewBox="0 0 30 30" width={20 * scale} height={20 * scale} style={style}>
+          <path d="M 15 4 C 23 12 24 23 15 26 C 6 23 7 12 15 4 Z" fill="#3D2216" stroke={INK} strokeWidth="1.1" />
+          <path d="M 12 12 Q 11 18 13 21" stroke="#754835" strokeWidth="1.2" fill="none" opacity="0.6" />
         </svg>
       );
 
     case 'chocolate_shavings':
       return (
-        <svg viewBox="0 0 40 25" width={30 * scale} height={18 * scale} style={style}>
-          <path d="M4 14 Q20 2 36 12 Q20 22 4 14 Z" fill="#4B281B" stroke="#2E160D" strokeWidth="0.8" />
+        <svg viewBox="0 0 42 26" width={28 * scale} height={17 * scale} style={style}>
+          <path d="M 4 15 Q 21 3 38 13 Q 22 23 4 15 Z" fill="#4E2A1D" stroke={INK} strokeWidth="1.05" />
+          <path d="M 10 13 Q 22 8 32 13" stroke="#85513E" strokeWidth="1" fill="none" />
         </svg>
       );
 
     case 'sprinkles':
       return (
-        <svg viewBox="0 0 30 30" width={24 * scale} height={24 * scale} style={style}>
-          <rect x="4" y="6" width="9" height="3" rx="1.5" fill="#F72585" transform="rotate(25 4 6)" />
-          <rect x="18" y="10" width="9" height="3" rx="1.5" fill="#4CC9F0" transform="rotate(-35 18 10)" />
-          <rect x="10" y="20" width="9" height="3" rx="1.5" fill="#FFD166" transform="rotate(45 10 20)" />
+        <svg viewBox="0 0 32 32" width={24 * scale} height={24 * scale} style={style}>
+          <rect x="4" y="7" width="9" height="3.2" rx="1.6" fill="#D9648B" stroke={INK} strokeWidth="0.6" transform="rotate(24 4 7)" />
+          <rect x="17" y="10" width="9" height="3.2" rx="1.6" fill="#8BA18B" stroke={INK} strokeWidth="0.6" transform="rotate(-32 17 10)" />
+          <rect x="10" y="20" width="9" height="3.2" rx="1.6" fill="#F0B95A" stroke={INK} strokeWidth="0.6" transform="rotate(40 10 20)" />
         </svg>
       );
 
     case 'macarons':
       return (
-        <svg viewBox="0 0 45 35" width={34 * scale} height={26 * scale} style={style}>
-          <ellipse cx="22" cy="10" rx="18" ry="7" fill="#F4A261" />
-          <rect x="6" y="10" width="32" height="6" fill="#E76F51" rx="2" />
-          <ellipse cx="22" cy="18" rx="18" ry="7" fill="#F4A261" />
-        </svg>
-      );
-
-    case 'candles':
-      return (
-        <svg viewBox="0 0 24 60" width={18 * scale} height={45 * scale} style={style}>
-          <rect x="8" y="18" width="8" height="38" rx="2" fill="#FFD166" stroke="#E5B23A" strokeWidth="0.6" />
-          <line x1="12" y1="18" x2="12" y2="12" stroke="#333333" strokeWidth="1.2" />
-          <path d="M12 2 Q17 8 12 13 Q7 8 12 2 Z" fill="#FF5722" className="candle-flame" />
-          <circle cx="12" cy="9" r="2.5" fill="#FFF176" />
+        <svg viewBox="0 0 46 36" width={34 * scale} height={26 * scale} style={style}>
+          <path d="M 6 15 C 6 6 40 6 40 15 Z" fill="#ECAA96" stroke={INK} strokeWidth="1.15" />
+          <rect x="7" y="15" width="32" height="5" rx="2" fill="#FFF2E8" stroke={INK} strokeWidth="1" />
+          <path d="M 6 20 C 6 29 40 29 40 20 Z" fill="#E39782" stroke={INK} strokeWidth="1.15" />
         </svg>
       );
 
     case 'edible_flowers':
       return (
-        <svg viewBox="0 0 35 35" width={26 * scale} height={26 * scale} style={style}>
-          <circle cx="17" cy="10" r="7" fill="#9D4EDD" />
-          <circle cx="10" cy="20" r="7" fill="#C77DFF" />
-          <circle cx="24" cy="20" r="7" fill="#C77DFF" />
-          <circle cx="17" cy="17" r="3" fill="#FFD166" />
+        <svg viewBox="0 0 36 36" width={26 * scale} height={26 * scale} style={style}>
+          <ellipse cx="18" cy="10" rx="6.5" ry="6" fill="#C29FD8" stroke={INK} strokeWidth="0.9" />
+          <ellipse cx="11" cy="20" rx="6.5" ry="6" fill="#D8BEE8" stroke={INK} strokeWidth="0.9" />
+          <ellipse cx="25" cy="20" rx="6.5" ry="6" fill="#D8BEE8" stroke={INK} strokeWidth="0.9" />
+          <circle cx="18" cy="17" r="3" fill="#F5C754" stroke={INK} strokeWidth="0.7" />
         </svg>
       );
 
     case 'oreo_pieces':
       return (
-        <svg viewBox="0 0 35 35" width={26 * scale} height={26 * scale} style={style}>
-          <circle cx="17" cy="17" r="13" fill="#1C1B1B" />
-          <circle cx="17" cy="17" r="9" fill="#FFFFFF" />
-          <circle cx="17" cy="17" r="7" fill="#1C1B1B" />
+        <svg viewBox="0 0 36 36" width={24 * scale} height={24 * scale} style={style}>
+          <circle cx="18" cy="18" r="12" fill="#2A2625" stroke={INK} strokeWidth="1.1" />
+          <circle cx="18" cy="18" r="7.5" fill="#FAF6EE" stroke={INK} strokeWidth="0.8" />
+          <circle cx="18" cy="18" r="5" fill="#2A2625" />
+        </svg>
+      );
+
+    case 'gold_leaf':
+      return (
+        <svg viewBox="0 0 30 28" width={22 * scale} height={20 * scale} style={style}>
+          <path d="M 6 18 L 12 6 L 24 9 L 20 22 L 10 23 Z" fill="#D4AF37" stroke="#8F6A1A" strokeWidth="0.8" opacity="0.9" />
+          <path d="M 11 10 L 19 14" stroke="#FFF4C2" strokeWidth="1.2" opacity="0.75" />
+        </svg>
+      );
+
+    case 'chocolate_drizzle':
+      return (
+        <svg viewBox="0 0 36 26" width={24 * scale} height={18 * scale} style={style}>
+          <path d="M 3 10 Q 12 4 18 12 Q 24 20 33 10" stroke="#4D2B1E" strokeWidth="3.5" strokeLinecap="round" fill="none" />
         </svg>
       );
 
     case 'decorative_pearls':
     default:
       return (
-        <svg viewBox="0 0 24 24" width={18 * scale} height={18 * scale} style={style}>
-          <circle cx="12" cy="12" r="8" fill="#F0ECE1" stroke="#D1C7B7" strokeWidth="0.8" />
-          <circle cx="9" cy="9" r="2.5" fill="#FFFFFF" />
+        <svg viewBox="0 0 24 24" width={16 * scale} height={16 * scale} style={style}>
+          <circle cx="12" cy="12" r="7.5" fill="#F6F1E7" stroke="#A69A88" strokeWidth="0.9" />
+          <circle cx="9.5" cy="9.5" r="2.2" fill="#FFFFFF" />
         </svg>
       );
   }
 };
 
-// 1. Layered Cake Scene Renderer with Pedestal Stand and Glass Dome
+/**
+ * 1. Layered Cake Scene Renderer — distinct silhouettes for all 6 cake styles, aligned candles, botanical florals & stand presentation
+ */
 export const LayeredCakeScene = ({
   styleId = 'round',
+  sizeId = 'classic_6',
+  layers = 2,
   spongeId = 'chocolate',
+  fillingId = 'vanilla_buttercream',
   creamId = 'vanilla_buttercream',
-  toppings = ['strawberries', 'candles'],
-  cakeMessage = { text: 'Happy Birthday!', font: 'Caveat', color: '#8A1C24', curved: true },
+  toppings = ['strawberries'],
+  floralDecor = [],
+  cakeMessage = { text: 'Happy Birthday!', font: 'Caveat, cursive', color: '#8A1C24', curved: true },
   candleCount = 3,
   candlesLit = true,
   onBlowCandles,
@@ -142,144 +152,249 @@ export const LayeredCakeScene = ({
   scale = 1,
   className = '',
 }) => {
-  const sponge = SPONGES_CONFIG.find(s => s.id === spongeId) || SPONGES_CONFIG[0];
-  const cream = CREAMS_CONFIG.find(c => c.id === creamId) || CREAMS_CONFIG[1];
+  const uid = useId().replace(/:/g, '');
+  const sponge = SPONGES_CONFIG.find((s) => s.id === spongeId) || SPONGES_CONFIG[0];
+  const filling = CREAMS_CONFIG.find((c) => c.id === (fillingId || creamId)) || CREAMS_CONFIG[0];
+  const cream = CREAMS_CONFIG.find((c) => c.id === creamId) || CREAMS_CONFIG[0];
+
   const isHeart = styleId === 'heart';
+  const isBento = styleId === 'bento';
+  const isVintage = styleId === 'vintage';
+  const isMinimal = styleId === 'minimal';
   const isTiered = styleId === 'tiered';
+
+  const sizeScale = sizeId === 'petite_4' ? 0.9 : sizeId === 'grand_8' ? 1.07 : 1;
+  const effScale = scale;
+  const hasDrip = isMinimal || toppings.includes('chocolate_drizzle');
+  const activeToppings = toppings.filter((t) => t !== 'chocolate_drizzle' && t !== 'candles');
+
+  const candleTopBaseY = isTiered ? 104 : isHeart ? 128 : 162;
 
   return (
     <div
       className={`layered-cake-scene ${className}`}
       style={{
         position: 'relative',
-        width: `${360 * scale}px`,
-        height: `${420 * scale}px`,
+        width: `${360 * effScale}px`,
+        maxWidth: '100%',
         margin: '0 auto',
         userSelect: 'none',
       }}
     >
       <svg
         viewBox="0 0 360 420"
-        width={360 * scale}
-        height={420 * scale}
-        style={{ display: 'block', overflow: 'visible' }}
+        width={360 * effScale}
+        height={420 * effScale}
+        style={{ display: 'block', margin: '0 auto', overflow: 'visible', maxWidth: '100%', height: 'auto' }}
       >
         <defs>
-          <filter id="cakeDropShad" x="-20%" y="-20%" width="140%" height="140%">
-            <feDropShadow dx="0" dy="14" stdDeviation="12" floodColor="#2C1A14" floodOpacity="0.22" />
+          <filter id={`cakeShad-${uid}`} x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="12" stdDeviation="10" floodColor="#2C1A14" floodOpacity="0.18" />
           </filter>
-          <filter id="glassReflect" x="-10%" y="-10%" width="120%" height="120%">
-            <feDropShadow dx="0" dy="8" stdDeviation="10" floodColor="#607D8B" floodOpacity="0.18" />
-          </filter>
-          <radialGradient id="cakePlateGrad" cx="50%" cy="50%" r="50%">
+          <radialGradient id={`plateGrad-${uid}`} cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor="#FFFFFF" />
-            <stop offset="85%" stopColor="#F4EDE4" />
-            <stop offset="100%" stopColor="#D5C5B0" />
+            <stop offset="82%" stopColor="#F5EFE5" />
+            <stop offset="100%" stopColor="#D7C8B3" />
           </radialGradient>
-          <linearGradient id="pedestalStemGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#DFD2BE" />
+          <linearGradient id={`pedestalGrad-${uid}`} x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#DED1BE" />
             <stop offset="50%" stopColor="#FFFFFF" />
-            <stop offset="100%" stopColor="#D0BEA5" />
+            <stop offset="100%" stopColor="#CEBCA4" />
           </linearGradient>
-          <linearGradient id="goldRimGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#C59B27" />
-            <stop offset="50%" stopColor="#F9E298" />
-            <stop offset="100%" stopColor="#B38618" />
+          <linearGradient id={`goldTrim-${uid}`} x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#BE9430" />
+            <stop offset="50%" stopColor="#F4DC94" />
+            <stop offset="100%" stopColor="#A67A1E" />
           </linearGradient>
-          <linearGradient id="frostingShine" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.35" />
-            <stop offset="100%" stopColor="#000000" stopOpacity="0.08" />
+          <linearGradient id={`cakeShade-${uid}`} x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#000000" stopOpacity="0.06" />
+            <stop offset="35%" stopColor="#FFFFFF" stopOpacity="0.16" />
+            <stop offset="100%" stopColor="#000000" stopOpacity="0.1" />
           </linearGradient>
-          {/* Curved Text Path for Cake-Top Piping */}
-          <path id="cakeTextCurve" d="M 105 162 Q 180 195 255 162" fill="none" />
-          <path id="cakeTextStraight" d="M 90 165 L 270 165" fill="none" />
+          <path id={`cakeTextCurve-${uid}`} d="M 102 162 Q 180 192 258 162" fill="none" />
+          <path id={`cakeTextStraight-${uid}`} d="M 96 168 L 264 168" fill="none" />
+          <path id={`tierTextCurve-${uid}`} d="M 122 106 Q 180 126 238 106" fill="none" />
         </defs>
 
-        {/* 1. SCULPTED PEDESTAL CAKE STAND (Stem & Flared Foot) */}
-        <g id="cake-pedestal-stand" filter="url(#cakeDropShad)">
-          {/* Flared Pedestal Foot Base */}
-          <ellipse cx="180" cy="385" rx="88" ry="18" fill="url(#pedestalStemGrad)" />
-          <ellipse cx="180" cy="382" rx="84" ry="14" fill="#F8F4EE" stroke="url(#goldRimGrad)" strokeWidth="2" />
-          {/* Sculpted Baluster Stem */}
+        {/* 1. PORCELAIN PEDESTAL CAKE STAND */}
+        <g id="cake-pedestal-stand" filter={`url(#cakeShad-${uid})`}>
+          <ellipse cx="180" cy="388" rx="84" ry="16" fill={`url(#pedestalGrad-${uid})`} stroke={INK} strokeWidth="1.2" />
           <path
-            d="M 166 310 C 166 335 158 350 160 380 L 200 380 C 202 350 194 335 194 310 Z"
-            fill="url(#pedestalStemGrad)"
+            d="M 166 322 C 166 346 158 360 160 385 L 200 385 C 202 360 194 346 194 322 Z"
+            fill={`url(#pedestalGrad-${uid})`}
+            stroke={INK}
+            strokeWidth="1.2"
           />
-          {/* Stem decorative collar ring */}
-          <ellipse cx="180" cy="345" rx="20" ry="6" fill="url(#goldRimGrad)" />
-
-          {/* Wide Porcelain Stand Plate with Gold Beveled Rim */}
-          <ellipse cx="180" cy="315" rx="156" ry="32" fill="url(#goldRimGrad)" />
-          <ellipse cx="180" cy="312" rx="152" ry="29" fill="url(#cakePlateGrad)" />
-          <ellipse cx="180" cy="308" rx="142" ry="25" fill="#FAF6F0" stroke="#DFD5C6" strokeWidth="1" />
+          <ellipse cx="180" cy="352" rx="19" ry="5.5" fill={`url(#goldTrim-${uid})`} stroke={INK} strokeWidth="0.9" />
+          <ellipse cx="180" cy="324" rx="154" ry="30" fill={`url(#goldTrim-${uid})`} stroke={INK} strokeWidth="1.2" />
+          <ellipse cx="180" cy="321" rx="150" ry="27" fill={`url(#plateGrad-${uid})`} />
+          <ellipse cx="180" cy="318" rx="138" ry="23" fill="#FCF9F3" stroke="#DFD4C3" strokeWidth="1" />
         </g>
 
-        {/* 2. BOTTOM / MAIN CAKE TIER */}
-        <g id="main-cake-tier" filter="url(#cakeDropShad)">
-          {!isHeart ? (
-            <>
-              {/* Lower Sponge body & Side Frosting Coat */}
-              <path
-                d="M 70 180 C 70 225 120 280 180 280 C 240 280 290 225 290 180 L 290 265 C 290 295 240 315 180 315 C 120 315 70 295 70 265 Z"
-                fill={cream.color}
-              />
-              <path
-                d="M 70 180 C 70 225 120 280 180 280 C 240 280 290 225 290 180 L 290 265 C 290 295 240 315 180 315 C 120 315 70 295 70 265 Z"
-                fill="url(#frostingShine)"
-              />
-              {/* Sponge cutaway texture hint */}
-              <line x1="76" y1="230" x2="284" y2="230" stroke={sponge.crumb || '#8D5B4C'} strokeWidth="2.5" opacity="0.35" strokeDasharray="5,4" />
-              
-              {/* Flat Top Surface of Round Cake */}
-              <ellipse cx="180" cy="180" rx="110" ry="46" fill={cream.color} stroke="#DFD4C2" strokeWidth="1" />
-              {/* Cream Piping / Scalloped Borders */}
-              <path
-                d="M 70 180 Q 85 198 100 180 Q 120 205 140 180 Q 160 195 180 180 Q 200 205 220 180 Q 240 195 260 180 Q 275 200 290 180"
-                fill="none"
-                stroke={cream.color}
-                strokeWidth="10"
-                strokeLinecap="round"
-              />
-            </>
-          ) : (
-            // Heart Shaped Cake
-            <>
-              <path
-                d="M 180 290 C 120 240 60 200 80 145 C 95 105 145 115 180 155 C 215 115 265 105 280 145 C 300 200 240 240 180 290 Z"
-                fill={cream.color}
-                transform="translate(0, 20)"
-              />
-              <path
-                d="M 180 260 C 120 210 70 175 90 130 C 105 95 150 105 180 140 C 210 105 255 95 270 130 C 290 175 240 210 180 260 Z"
-                fill={cream.color}
-                stroke="#E2D6C5"
-                strokeWidth="2"
-              />
-            </>
-          )}
+        {/* Bento Parchment Sheet Base (when Bento style selected) */}
+        {isBento && (
+          <path
+            d="M 76 306 L 104 282 L 260 282 L 284 314 L 240 332 L 95 330 Z"
+            fill="#E3CFAF"
+            stroke={INK}
+            strokeWidth="1.1"
+            opacity="0.92"
+          />
+        )}
 
-          {/* SECOND TIER (if Tiered style selected) */}
-          {isTiered && (
-            <g id="upper-tier" transform="translate(0, -60)">
+        {/* 2. CAKE GEOMETRY GROUP */}
+        <g transform={`translate(180, 290) scale(${sizeScale}) translate(-180, -290)`}>
+          {isHeart ? (
+            /* HEART-SHAPED KOREAN VINTAGE CAKE */
+            <g filter={`url(#cakeShad-${uid})`}>
+              {/* Lower heart side wall */}
               <path
-                d="M 105 160 C 105 195 140 225 180 225 C 220 225 255 195 255 160 L 255 205 C 255 225 220 240 180 240 C 140 240 105 225 105 205 Z"
+                d="M 180 318 C 110 268 68 220 76 168 L 76 218 C 76 258 124 294 180 326 C 236 294 284 258 284 218 L 284 168 C 292 220 250 268 180 318 Z"
                 fill={cream.color}
+                stroke={INK}
+                strokeWidth="1.4"
               />
-              <ellipse cx="180" cy="160" rx="75" ry="30" fill={cream.color} stroke="#DFD4C2" strokeWidth="1" />
+              {/* Top heart frosting face */}
+              <path
+                d="M 180 262 C 118 214 70 176 84 134 C 98 98 148 106 180 144 C 212 106 262 98 276 134 C 290 176 242 214 180 262 Z"
+                fill={cream.color}
+                stroke={INK}
+                strokeWidth="1.4"
+              />
+              {/* Scalloped inner border */}
+              <path
+                d="M 180 250 C 128 210 86 176 96 140 C 108 110 150 118 180 150 C 210 118 252 110 264 140 C 274 176 232 210 180 250 Z"
+                fill="none"
+                stroke={cream.border || '#D9C7B6'}
+                strokeWidth="2.5"
+                strokeDasharray="4,5"
+              />
+            </g>
+          ) : (
+            /* CYLINDRICAL / BENTO / VINTAGE / MINIMAL / TIERED BASE */
+            <g filter={`url(#cakeShad-${uid})`}>
+              {/* Main cylinder coat */}
+              <path
+                d={`M ${isBento ? 94 : 74} ${isBento ? 210 : 186} A ${isBento ? 86 : 106} ${isBento ? 34 : 42} 0 0 0 ${isBento ? 266 : 286} ${isBento ? 210 : 186} L ${isBento ? 266 : 286} 282 A ${isBento ? 86 : 106} ${isBento ? 34 : 42} 0 0 1 ${isBento ? 94 : 74} 282 Z`}
+                fill={cream.color}
+                stroke={INK}
+                strokeWidth="1.4"
+              />
+              <path
+                d={`M ${isBento ? 94 : 74} ${isBento ? 210 : 186} A ${isBento ? 86 : 106} ${isBento ? 34 : 42} 0 0 0 ${isBento ? 266 : 286} ${isBento ? 210 : 186} L ${isBento ? 266 : 286} 282 A ${isBento ? 86 : 106} ${isBento ? 34 : 42} 0 0 1 ${isBento ? 94 : 74} 282 Z`}
+                fill={`url(#cakeShade-${uid})`}
+              />
+
+              {/* Subtle Patisserie Layer Cut-away Window on Right Front to showcase Sponge + Filling Layers */}
+              <g>
+                <path
+                  d="M 222 222 L 266 206 L 266 286 L 222 302 Z"
+                  fill={sponge.crumb}
+                  stroke={INK}
+                  strokeWidth="1.15"
+                />
+                {/* Filling bands inside cut-away based on chosen layers (2 or 3 tiers) */}
+                <path d="M 222 252 L 266 236 L 266 244 L 222 260 Z" fill={filling.color} stroke={INK} strokeWidth="0.6" />
+                {layers >= 3 && (
+                  <path d="M 222 276 L 266 260 L 266 267 L 222 283 Z" fill={filling.color} stroke={INK} strokeWidth="0.6" />
+                )}
+              </g>
+
+              {/* Top frosted deck */}
+              <ellipse
+                cx="180"
+                cy={isBento ? 210 : 186}
+                rx={isBento ? 86 : 106}
+                ry={isBento ? 34 : 42}
+                fill={cream.color}
+                stroke={INK}
+                strokeWidth="1.4"
+              />
+
+              {/* Vintage Lambeth Piped Swags & Pearls */}
+              {isVintage && (
+                <g>
+                  <path
+                    d="M 76 206 Q 108 242 142 218 Q 180 256 218 218 Q 252 242 284 206"
+                    fill="none"
+                    stroke={cream.border || '#D8B4BE'}
+                    strokeWidth="4.5"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M 76 206 Q 108 242 142 218 Q 180 256 218 218 Q 252 242 284 206"
+                    fill="none"
+                    stroke="#FFFFFF"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeDasharray="1,6"
+                  />
+                  {/* Scalloped top shell border */}
+                  <ellipse
+                    cx="180"
+                    cy="186"
+                    rx="102"
+                    ry="39"
+                    fill="none"
+                    stroke={cream.border || '#E2C6CE'}
+                    strokeWidth="5"
+                    strokeDasharray="3,8"
+                  />
+                </g>
+              )}
+
+              {/* Minimal / Ganache Drip Glaze */}
+              {hasDrip && (
+                <path
+                  d={`M ${isBento ? 94 : 74} ${isBento ? 210 : 186}
+                      C ${isBento ? 96 : 82} 226, 108 246, 114 236
+                      C 120 226, 126 264, 136 254
+                      C 144 244, 152 240, 160 266
+                      C 168 282, 178 248, 188 250
+                      C 198 252, 206 272, 214 252
+                      C 222 232, 240 248, 250 232
+                      C 262 218, ${isBento ? 264 : 284} 222, ${isBento ? 266 : 286} ${isBento ? 210 : 186}
+                      A ${isBento ? 86 : 106} ${isBento ? 34 : 42} 0 0 1 ${isBento ? 94 : 74} ${isBento ? 210 : 186} Z`}
+                  fill="#4A271B"
+                  stroke={INK}
+                  strokeWidth="1"
+                  opacity="0.92"
+                />
+              )}
             </g>
           )}
 
-          {/* CAKE TOP PIPED ICING MESSAGE */}
+          {/* SECOND TIER (when Two-Tier selected) */}
+          {isTiered && (
+            <g filter={`url(#cakeShad-${uid})`}>
+              <path
+                d="M 110 120 A 70 28 0 0 0 250 120 L 250 184 A 70 28 0 0 1 110 184 Z"
+                fill={cream.color}
+                stroke={INK}
+                strokeWidth="1.4"
+              />
+              <ellipse cx="180" cy="120" rx="70" ry="28" fill={cream.color} stroke={INK} strokeWidth="1.4" />
+              <ellipse cx="180" cy="184" rx="72" ry="28" fill="none" stroke={cream.border || '#D4C3AF'} strokeWidth="4" strokeDasharray="3,6" />
+            </g>
+          )}
+
+          {/* PIPED ICING MESSAGE ON CAKE TOP */}
           {cakeMessage?.text && (
             <text
               fontFamily={cakeMessage.font || 'Caveat, cursive'}
-              fontSize="22"
+              fontSize={isTiered ? '17' : isBento ? '18' : '21'}
               fontWeight="700"
               fill={cakeMessage.color || '#8A1C24'}
-              filter="drop-shadow(0 2px 2px rgba(0,0,0,0.18))"
+              dy={isBento ? 24 : 0}
             >
               <textPath
-                href={cakeMessage.curved ? '#cakeTextCurve' : '#cakeTextStraight'}
+                href={
+                  isTiered
+                    ? `#tierTextCurve-${uid}`
+                    : cakeMessage.curved
+                    ? `#cakeTextCurve-${uid}`
+                    : `#cakeTextStraight-${uid}`
+                }
                 startOffset="50%"
                 textAnchor="middle"
               >
@@ -287,402 +402,506 @@ export const LayeredCakeScene = ({
               </textPath>
             </text>
           )}
-        </g>
 
-        {/* 3. TOPPINGS RENDERED ON TOP ZONES */}
-        <g id="cake-toppings">
-          {toppings.map((topId, idx) => {
-            const angle = (idx / Math.max(toppings.length, 1)) * Math.PI * 2;
-            const rx = isHeart ? 60 : 75;
-            const ry = isHeart ? 26 : 30;
-            const x = 180 + Math.cos(angle) * rx;
-            const y = 168 + Math.sin(angle) * ry;
+          {/* 3. TOPPINGS DISTRIBUTED ACROSS CAKE RIM */}
+          <g id="cake-toppings">
+            <AnimatePresence>
+              {activeToppings.map((topId, idx) => {
+                const angle = (idx / Math.max(activeToppings.length, 1)) * Math.PI * 2 - Math.PI / 4;
+                const rx = isTiered ? 52 : isBento ? 58 : isHeart ? 54 : 74;
+                const ry = isTiered ? 18 : isBento ? 22 : isHeart ? 24 : 28;
+                const cx = 180 + Math.cos(angle) * rx;
+                const cy = (isTiered ? 116 : isBento ? 202 : isHeart ? 168 : 180) + Math.sin(angle) * ry;
 
-            return (
-              <g key={idx} transform={`translate(${x - 14}, ${y - 16})`}>
-                <ToppingVector id={topId} scale={0.9} />
-              </g>
-            );
-          })}
-        </g>
-
-        {/* 4. CANDLES ON CAKE CENTER */}
-        <g id="cake-candles">
-          {[...Array(candleCount)].map((_, i) => {
-            const spacing = candleCount === 1 ? 0 : (i - (candleCount - 1) / 2) * 22;
-            const candleX = 180 + spacing;
-            const candleY = 135;
-
-            return (
-              <g
-                key={i}
-                transform={`translate(${candleX - 12}, ${candleY - 45})`}
-                onClick={onBlowCandles}
-                style={{ cursor: 'pointer' }}
-                title="Tap to make a wish & blow out the candles!"
-              >
-                <rect x="8" y="16" width="7" height="30" rx="2" fill="#FFD166" stroke="#E5B23A" strokeWidth="0.8" />
-                <line x1="11.5" y1="16" x2="11.5" y2="10" stroke="#333" strokeWidth="1" />
-                {candlesLit ? (
-                  <g className="candle-flame-flicker">
-                    <circle cx="11.5" cy="6" r="10" fill="#FFB703" opacity="0.3" filter="blur(3px)" />
-                    <path d="M 11.5 0 Q 15 5 11.5 10 Q 8 5 11.5 0 Z" fill="#FF5400" />
-                    <circle cx="11.5" cy="7" r="2" fill="#FFFBEA" />
+                return (
+                  <g key={topId} transform={`translate(${cx - 14}, ${cy - 16})`}>
+                    <motion.g
+                      initial={{ opacity: 0, scale: 0.4 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.3 }}
+                      transition={{ type: 'spring', stiffness: 320, damping: 20 }}
+                    >
+                      <ToppingVector id={topId} scale={0.9} />
+                    </motion.g>
                   </g>
-                ) : (
-                  <path d="M 11 10 Q 7 6 12 2" stroke="#999999" strokeWidth="1.2" fill="none" opacity="0.6" strokeDasharray="2,2" />
-                )}
-              </g>
-            );
-          })}
+                );
+              })}
+            </AnimatePresence>
+          </g>
+
+          {/* 4. BOTANICAL FLORAL CAKE DECORATIONS (Mini Ink & Watercolour Blooms) */}
+          {floralDecor && floralDecor.length > 0 && (
+            <g id="cake-botanical-florals">
+              {floralDecor.slice(0, 4).map((flId, idx) => {
+                const spots = [
+                  { x: 108, y: isTiered ? 172 : 168, rot: -18 },
+                  { x: 222, y: isTiered ? 172 : 172, rot: 22 },
+                  { x: 122, y: isTiered ? 105 : 196, rot: -12 },
+                  { x: 208, y: isTiered ? 105 : 194, rot: 14 },
+                ];
+                const pos = spots[idx % spots.length];
+                return (
+                  <g key={`${flId}-${idx}`} transform={`translate(${pos.x}, ${pos.y}) rotate(${pos.rot})`}>
+                    <FlowerVector id={flId} withStem={false} scale={0.42} />
+                  </g>
+                );
+              })}
+            </g>
+          )}
+
+          {/* 5. CANDLES (Properly seated ON cake top with flame anchored AT wick!) */}
+          <g id="cake-candles">
+            {[...Array(candleCount)].map((_, i) => {
+              const spacing = candleCount === 1 ? 0 : (i - (candleCount - 1) / 2) * 18;
+              const candleX = 180 + spacing;
+              const baseY = candleTopBaseY;
+
+              return (
+                <g
+                  key={i}
+                  transform={`translate(${candleX - 5}, ${baseY - 40})`}
+                  onClick={onBlowCandles}
+                  style={{ cursor: 'pointer' }}
+                >
+                  {/* Soft wax shadow collar at base */}
+                  <ellipse cx="5" cy="40" rx="5.5" ry="2.2" fill="rgba(86, 29, 43, 0.22)" />
+                  {/* Tapered Beeswax Candle Body */}
+                  <rect x="2" y="10" width="6" height="30" rx="2" fill="#F4D378" stroke={INK} strokeWidth="0.9" />
+                  <line x1="2.5" y1="18" x2="7.5" y2="21" stroke="#E0B046" strokeWidth="1" />
+                  <line x1="2.5" y1="27" x2="7.5" y2="30" stroke="#E0B046" strokeWidth="1" />
+                  {/* Wick anchored flush into wax */}
+                  <line x1="5" y1="10" x2="5" y2="5" stroke={INK} strokeWidth="1.2" />
+                  {candlesLit ? (
+                    <g className="candle-flame-flicker">
+                      <circle cx="5" cy="0" r="8" fill="#FFB703" opacity="0.28" />
+                      <path d="M 5 -7 Q 8.5 -1 5 5 Q 1.5 -1 5 -7 Z" fill="#F9690E" stroke="#C94A00" strokeWidth="0.4" />
+                      <ellipse cx="5" cy="1" rx="1.6" ry="2.6" fill="#FFF8CE" />
+                    </g>
+                  ) : (
+                    <path d="M 5 5 Q 2 0 6 -6" stroke="#9A908E" strokeWidth="1.2" fill="none" strokeDasharray="2,2" />
+                  )}
+                </g>
+              );
+            })}
+          </g>
         </g>
 
-        {/* 5. OPTIONAL GLASS DOME CLOCHE TOGGLE */}
+        {/* 6. OPTIONAL CRYSTAL GLASS DOME CLOCHE */}
         {glassDome && (
-          <g id="glass-dome-cloche" filter="url(#glassReflect)" style={{ pointerEvents: 'none' }}>
-            {/* Glass Cloche Bell Body */}
+          <g id="glass-dome-cloche" style={{ pointerEvents: 'none' }}>
             <path
-              d="M 64 305 C 64 135 95 65 180 65 C 265 65 296 135 296 305 Z"
-              fill="rgba(235, 246, 255, 0.22)"
-              stroke="rgba(255, 255, 255, 0.75)"
-              strokeWidth="2.5"
-            />
-            {/* Subtle Glass Tint Gradient Wash */}
-            <path
-              d="M 68 300 C 68 140 98 72 180 72 C 262 72 292 140 292 300 Z"
-              fill="rgba(200, 230, 250, 0.08)"
-            />
-            {/* Primary Curved Reflection Highlight */}
-            <path
-              d="M 90 280 C 85 155 110 95 155 78"
-              fill="none"
+              d="M 62 318 C 62 128 96 62 180 62 C 264 62 298 128 298 318 Z"
+              fill="rgba(232, 245, 252, 0.22)"
               stroke="rgba(255, 255, 255, 0.85)"
-              strokeWidth="4"
-              strokeLinecap="round"
+              strokeWidth="2.4"
             />
-            {/* Secondary Highlight */}
             <path
-              d="M 102 270 C 98 175 118 120 148 98"
+              d="M 88 286 C 84 156 112 94 156 76"
               fill="none"
-              stroke="rgba(255, 255, 255, 0.45)"
-              strokeWidth="2"
+              stroke="rgba(255, 255, 255, 0.82)"
+              strokeWidth="3.5"
               strokeLinecap="round"
             />
-            {/* Right Rim Subtle Edge Reflection */}
-            <path
-              d="M 285 280 C 290 190 270 120 235 85"
-              fill="none"
-              stroke="rgba(255, 255, 255, 0.4)"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-            />
-            {/* Glass Handle Knob at top */}
-            <circle cx="180" cy="52" r="11" fill="rgba(255, 255, 255, 0.7)" stroke="rgba(255, 255, 255, 0.95)" strokeWidth="2" />
-            <circle cx="177" cy="49" r="3.5" fill="#FFFFFF" />
+            <circle cx="180" cy="50" r="10" fill="rgba(255, 255, 255, 0.78)" stroke={INK} strokeWidth="1.2" />
           </g>
         )}
       </svg>
 
-      {/* Interactive Controls Underneath (Blow Candles & Toggle Glass Dome) */}
-      <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', marginTop: '-10px', flexWrap: 'wrap' }}>
-        {candleCount > 0 && (
-          <button
-            type="button"
-            onClick={onBlowCandles}
-            className="blow-candles-btn"
-            style={{
-              background: candlesLit ? 'rgba(255, 235, 204, 0.95)' : '#EBF1EA',
-              border: '1px solid ' + (candlesLit ? '#F4A261' : '#96A896'),
-              color: candlesLit ? '#A04000' : '#4A5B4C',
-              padding: '6px 14px',
-              borderRadius: '20px',
-              fontSize: '0.78rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-              boxShadow: '0 4px 12px rgba(0,0,0,0.06)',
-            }}
-          >
-            {candlesLit ? '💨 Blow Out Candles' : '✨ Wish Granted!'}
-          </button>
-        )}
-
-        {onToggleGlassDome && (
-          <button
-            type="button"
-            onClick={onToggleGlassDome}
-            style={{
-              background: glassDome ? '#FAF5EE' : '#FFFFFF',
-              border: '1px solid #DFD5C6',
-              color: '#561D2B',
-              padding: '6px 14px',
-              borderRadius: '20px',
-              fontSize: '0.78rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-              boxShadow: '0 4px 12px rgba(0,0,0,0.06)',
-            }}
-          >
-            {glassDome ? '🔔 Lift Glass Dome' : '🔔 Add Glass Dome Cloche'}
-          </button>
-        )}
-      </div>
+      {/* Interactive Controls Underneath */}
+      {(candleCount > 0 || onToggleGlassDome) && (
+        <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', marginTop: '4px', flexWrap: 'wrap' }}>
+          {candleCount > 0 && onBlowCandles && (
+            <button
+              type="button"
+              onClick={onBlowCandles}
+              style={{
+                background: candlesLit ? '#FBF2E3' : '#ECF2EC',
+                border: `1px solid ${candlesLit ? '#DFB36B' : '#89A389'}`,
+                color: candlesLit ? '#7B4712' : '#355338',
+                padding: '7px 14px',
+                borderRadius: '9999px',
+                fontSize: '0.78rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                minHeight: '36px',
+              }}
+            >
+              {candlesLit ? 'Blow Out Candles' : 'Relight Candles'}
+            </button>
+          )}
+          {onToggleGlassDome && (
+            <button
+              type="button"
+              onClick={onToggleGlassDome}
+              style={{
+                background: glassDome ? '#FAF5EE' : '#FFFFFF',
+                border: '1px solid #DFD5C6',
+                color: '#561D2B',
+                padding: '7px 14px',
+                borderRadius: '9999px',
+                fontSize: '0.78rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+                minHeight: '36px',
+              }}
+            >
+              {glassDome ? 'Lift Glass Dome' : 'Add Glass Cloche'}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 };
 
-// 2. Layered Cupcake Tiered Stand Renderer (Pedestal for 1, 2-Tier for 3/6, 3-Tier for 12. NO BOXES)
+/**
+ * Single Hand-Inked Watercolour Cupcake Vector (renders inside stands & hampers)
+ */
+export const CupcakeIllustration = ({
+  cupcake = {},
+  index = 0,
+  scale = 1,
+}) => {
+  const uid = useId().replace(/:/g, '');
+  const cream = CREAMS_CONFIG.find((c) => c.id === cupcake?.frostingId) || CREAMS_CONFIG[1];
+  const sponge = SPONGES_CONFIG.find((s) => s.id === cupcake?.spongeId) || SPONGES_CONFIG[1];
+  const piping = cupcake?.pipingStyle || 'swirl';
+  const liner = cupcake?.linerColor || '#EBBEBF';
+  const customColor = cupcake?.frostingColor || cream.color;
+
+  return (
+    <svg viewBox="0 0 100 116" width={82 * scale} height={95 * scale} style={{ display: 'block', overflow: 'visible' }}>
+      <defs>
+        <linearGradient id={`linerShade-${uid}-${index}`} x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#000000" stopOpacity="0.12" />
+          <stop offset="45%" stopColor="#FFFFFF" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#000000" stopOpacity="0.14" />
+        </linearGradient>
+      </defs>
+
+      {/* Contact shadow under cupcake */}
+      <ellipse cx="50" cy="110" rx="22" ry="4" fill="rgba(36, 24, 20, 0.22)" />
+
+      {/* Fluted Paper Liner */}
+      <polygon points="24,64 76,64 66,110 34,110" fill={liner} stroke={INK} strokeWidth="1.25" strokeLinejoin="round" />
+      <polygon points="24,64 76,64 66,110 34,110" fill={`url(#linerShade-${uid}-${index})`} />
+      {[32, 41, 50, 59, 68].map((px, i) => (
+        <line
+          key={i}
+          x1={px}
+          y1="65"
+          x2={34 + ((px - 24) / 52) * 32}
+          y2="109"
+          stroke={INK}
+          strokeWidth="0.7"
+          opacity="0.35"
+        />
+      ))}
+
+      {/* Domed Baked Sponge */}
+      <path d="M 23 64 Q 50 51 77 64 Q 50 70 23 64 Z" fill={sponge.crumb || '#F9EDC0'} stroke={INK} strokeWidth="1.15" />
+
+      {/* Custom Frosting Piping Style */}
+      {piping === 'flat' ? (
+        <path
+          d="M 22 61 C 22 44 35 42 50 42 C 65 42 78 44 78 61 C 74 68 26 68 22 61 Z"
+          fill={customColor}
+          stroke={INK}
+          strokeWidth="1.25"
+        />
+      ) : piping === 'rosette' ? (
+        <g>
+          <path d="M 22 61 C 18 46 32 34 50 34 C 68 34 82 46 78 61 C 74 68 26 68 22 61 Z" fill={customColor} stroke={INK} strokeWidth="1.25" />
+          <path d="M 35 49 C 35 39 65 39 65 49 C 65 59 35 59 35 49 Z" fill={customColor} stroke={INK} strokeWidth="1.15" />
+          <path d="M 44 46 C 44 41 56 41 56 47 C 56 52 46 53 45 48" fill="none" stroke={INK} strokeWidth="1.1" strokeLinecap="round" />
+        </g>
+      ) : piping === 'star' ? (
+        <g>
+          <path d="M 22 62 C 20 45 36 28 50 18 C 64 28 80 45 78 62 Z" fill={customColor} stroke={INK} strokeWidth="1.25" />
+          <path d="M 34 62 L 46 28 M 50 64 L 50 20 M 66 62 L 54 28" stroke={INK} strokeWidth="0.95" opacity="0.5" fill="none" />
+        </g>
+      ) : (
+        /* Classic High Swirl */
+        <g>
+          <path
+            d="M 22 60 C 18 48 34 42 50 42 C 66 42 82 48 78 60 C 74 67 26 67 22 60 Z"
+            fill={customColor}
+            stroke={INK}
+            strokeWidth="1.25"
+          />
+          <path
+            d="M 27 48 C 25 36 39 30 50 30 C 61 30 75 36 73 48 C 69 54 31 54 27 48 Z"
+            fill={customColor}
+            stroke={INK}
+            strokeWidth="1.2"
+          />
+          <path
+            d="M 35 36 C 35 23 48 16 51 13 C 54 16 65 25 64 36 C 60 41 40 41 35 36 Z"
+            fill={customColor}
+            stroke={INK}
+            strokeWidth="1.2"
+          />
+        </g>
+      )}
+
+      {/* Optional Botanical Flower Garnish */}
+      {cupcake?.floralAccentId && (
+        <g transform="translate(56, 28) rotate(14)">
+          <FlowerVector id={cupcake.floralAccentId} withStem={false} scale={0.34} />
+        </g>
+      )}
+
+      {/* Topping Crown */}
+      {cupcake?.toppingId && (
+        <g transform="translate(36, 4)">
+          <ToppingVector id={cupcake.toppingId} scale={0.78} />
+        </g>
+      )}
+
+      {/* Optional Flag Topper Message */}
+      {cupcake?.flagText && (
+        <g transform="translate(26, 2)">
+          <line x1="6" y1="0" x2="10" y2="34" stroke="#8C6D46" strokeWidth="1.4" />
+          <rect x="0" y="-2" width="38" height="14" rx="4" fill="#FAF5EC" stroke={INK} strokeWidth="0.9" />
+          <text x="19" y="8" textAnchor="middle" fontSize="6.5" fontWeight="700" fill="#561D2B">
+            {cupcake.flagText.slice(0, 9)}
+          </text>
+        </g>
+      )}
+    </svg>
+  );
+};
+
+/**
+ * 2. Tiered Porcelain Cupcake Stand Scene — Fixed SVG coordinate mapping (no floating cupcakes!)
+ */
 export const LayeredCupcakeScene = ({
-  boxSize = 6, // 1, 3, 6, 12
+  boxSize = 6,
   standSize,
   cupcakes = [],
   selectedIndex = 0,
   onSelectCupcake,
+  packagingId = 'tiered_stand',
   scale = 1,
   className = '',
 }) => {
-  const effectiveSize = standSize || boxSize || 6;
-  const count = effectiveSize;
-
-  // Stand tier layout distribution
-  // 1: single pedestal (1)
-  // 3: 2-tier (top: 1, base: 2)
-  // 6: 2-tier (top: 2, base: 4)
-  // 12: 3-tier (top: 2, mid: 4, base: 6)
+  const uid = useId().replace(/:/g, '');
+  const count = standSize || boxSize || 6;
   const isSingle = count === 1;
   const isTrio = count === 3;
   const isSix = count === 6;
   const isTwelve = count === 12;
+
+  // Exact SVG coordinates (inside 380 x 440 viewBox)
+  const topPlateY = isTwelve ? 122 : 168;
+  const midPlateY = 236;
+  const basePlateY = 352;
+
+  // Slots expressed directly in SVG coordinates where each cupcake's bottom rests flush on its plate
+  const slots = isSingle
+    ? [{ svgX: 190, svgY: basePlateY + 4, itemScale: 1.25 }]
+    : isTrio
+    ? [
+        { svgX: 190, svgY: topPlateY + 2, itemScale: 0.94 },
+        { svgX: 120, svgY: basePlateY + 5, itemScale: 1.0 },
+        { svgX: 260, svgY: basePlateY + 5, itemScale: 1.0 },
+      ]
+    : isSix
+    ? [
+        { svgX: 142, svgY: topPlateY + 3, itemScale: 0.88 },
+        { svgX: 238, svgY: topPlateY + 3, itemScale: 0.88 },
+        { svgX: 78, svgY: basePlateY + 3, itemScale: 0.95 },
+        { svgX: 152, svgY: basePlateY + 8, itemScale: 0.95 },
+        { svgX: 228, svgY: basePlateY + 8, itemScale: 0.95 },
+        { svgX: 302, svgY: basePlateY + 3, itemScale: 0.95 },
+      ]
+    : [
+        { svgX: 150, svgY: topPlateY + 2, itemScale: 0.72 },
+        { svgX: 230, svgY: topPlateY + 2, itemScale: 0.72 },
+        { svgX: 100, svgY: midPlateY + 2, itemScale: 0.78 },
+        { svgX: 158, svgY: midPlateY + 5, itemScale: 0.78 },
+        { svgX: 222, svgY: midPlateY + 5, itemScale: 0.78 },
+        { svgX: 280, svgY: midPlateY + 2, itemScale: 0.78 },
+        { svgX: 62, svgY: basePlateY + 2, itemScale: 0.82 },
+        { svgX: 112, svgY: basePlateY + 6, itemScale: 0.82 },
+        { svgX: 162, svgY: basePlateY + 8, itemScale: 0.82 },
+        { svgX: 218, svgY: basePlateY + 8, itemScale: 0.82 },
+        { svgX: 268, svgY: basePlateY + 6, itemScale: 0.82 },
+        { svgX: 318, svgY: basePlateY + 2, itemScale: 0.82 },
+      ];
+
+  const hasCloche = packagingId === 'floral_cloche';
 
   return (
     <div
       className={`tiered-cupcake-stand-scene ${className}`}
       style={{
         width: '100%',
-        maxWidth: `${440 * scale}px`,
+        maxWidth: `${400 * scale}px`,
         margin: '0 auto',
-        padding: '16px 12px',
         userSelect: 'none',
       }}
     >
-      <div style={{ textAlign: 'center', marginBottom: '8px' }}>
-        <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: '#B8596E', letterSpacing: '1px', fontWeight: 700 }}>
+      <div style={{ textAlign: 'center', marginBottom: '6px' }}>
+        <span style={{ fontSize: '0.72rem', textTransform: 'uppercase', color: '#B8596E', letterSpacing: '0.09em', fontWeight: 700 }}>
           {isSingle
-            ? 'Single Pedestal Cake Stand'
+            ? 'Single Porcelain Pedestal'
             : isTrio
-            ? 'Trio 2-Tier Cupcake Pedestal'
+            ? 'Trio Two-Tier Stand'
             : isSix
-            ? 'Grand 2-Tier Cupcake Stand'
-            : 'Royal 3-Tier High-Tea Stand (12 Cupcakes)'}
+            ? 'Grand Two-Tier Stand'
+            : 'Royal Three-Tier Stand (12)'}
         </span>
       </div>
 
-      <svg
-        viewBox="0 0 380 430"
-        width={380 * scale}
-        height={430 * scale}
-        style={{ display: 'block', margin: '0 auto', overflow: 'visible' }}
-      >
-        <defs>
-          <filter id="standShadow" x="-20%" y="-20%" width="140%" height="140%">
-            <feDropShadow dx="0" dy="12" stdDeviation="10" floodColor="#261710" floodOpacity="0.22" />
-          </filter>
-          <linearGradient id="brassSpindle" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#C59B27" />
-            <stop offset="50%" stopColor="#FDEAA8" />
-            <stop offset="100%" stopColor="#9E7616" />
-          </linearGradient>
-          <radialGradient id="porcelainTierGrad" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#FFFFFF" />
-            <stop offset="85%" stopColor="#F5ECE2" />
-            <stop offset="100%" stopColor="#E2D4C2" />
-          </radialGradient>
-        </defs>
+      {/* Shared Aspect Ratio Box so SVG and overlaid HTML cupcakes align 1:1 at every width */}
+      <div style={{ position: 'relative', width: '100%', aspectRatio: '380 / 440' }}>
+        <svg
+          viewBox="0 0 380 440"
+          style={{ width: '100%', height: '100%', display: 'block', overflow: 'visible' }}
+        >
+          <defs>
+            <filter id={`standShad-${uid}`} x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="10" stdDeviation="8" floodColor="#261710" floodOpacity="0.18" />
+            </filter>
+            <linearGradient id={`brass-${uid}`} x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#BE9430" />
+              <stop offset="50%" stopColor="#F5DDA0" />
+              <stop offset="100%" stopColor="#997118" />
+            </linearGradient>
+            <radialGradient id={`porcelain-${uid}`} cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#FFFFFF" />
+              <stop offset="85%" stopColor="#F5ECE2" />
+              <stop offset="100%" stopColor="#E0D2C0" />
+            </radialGradient>
+          </defs>
 
-        {/* 1. CENTRAL BRASS SPINDLE & LIFTING RING (For tiered stands) */}
-        {!isSingle && (
-          <g id="stand-center-spindle">
-            {/* Top Loop Handle */}
-            <circle cx="190" cy="24" r="14" fill="none" stroke="url(#brassSpindle)" strokeWidth="4.5" />
-            <circle cx="190" cy="24" r="10" fill="none" stroke="#FFFFFF" opacity="0.4" strokeWidth="1" />
-            {/* Brass Shaft */}
-            <rect x="186" y="38" width="8" height="360" rx="3" fill="url(#brassSpindle)" />
-            {/* Finials at tier joints */}
-            <ellipse cx="190" cy="120" rx="10" ry="4" fill="url(#brassSpindle)" />
-            <ellipse cx="190" cy="230" rx="12" ry="5" fill="url(#brassSpindle)" />
+          {/* Center Brass Handle Spindle */}
+          {!isSingle && (
+            <g id="stand-spindle">
+              <circle cx="190" cy={isTwelve ? 24 : 58} r="13" fill="none" stroke={`url(#brass-${uid})`} strokeWidth="4.2" />
+              <rect
+                x="186.5"
+                y={isTwelve ? 37 : 71}
+                width="7"
+                height={isTwelve ? 320 : 286}
+                rx="3"
+                fill={`url(#brass-${uid})`}
+              />
+            </g>
+          )}
+
+          {/* Base Pedestal Foot */}
+          <g filter={`url(#standShad-${uid})`}>
+            <ellipse cx="190" cy="410" rx="82" ry="15" fill={`url(#porcelain-${uid})`} stroke={INK} strokeWidth="1.15" />
+            <path d="M 176 364 C 176 382 166 394 168 408 L 212 408 C 214 394 204 382 204 364 Z" fill={`url(#porcelain-${uid})`} stroke={INK} strokeWidth="1.15" />
           </g>
-        )}
 
-        {/* 2. BASE PEDESTAL FOOT */}
-        <g id="stand-base-foot" filter="url(#standShadow)">
-          <ellipse cx="190" cy="405" rx="80" ry="16" fill="url(#porcelainTierGrad)" />
-          <ellipse cx="190" cy="402" rx="76" ry="12" fill="#FBF8F2" stroke="url(#brassSpindle)" strokeWidth="2" />
-          <path d="M 176 350 C 176 370 166 385 168 402 L 212 402 C 214 385 204 370 204 350 Z" fill="url(#porcelainTierGrad)" />
-        </g>
-
-        {/* 3. TIER PLATES */}
-        {/* BOTTOM TIER PLATE */}
-        <g id="tier-bottom-plate" filter="url(#standShadow)">
-          <ellipse cx="190" cy="350" rx={isSingle ? 120 : 165} ry="26" fill="url(#brassSpindle)" />
-          <ellipse cx="190" cy="347" rx={isSingle ? 116 : 161} ry="23" fill="url(#porcelainTierGrad)" />
-          <ellipse cx="190" cy="344" rx={isSingle ? 106 : 150} ry="19" fill="#FAF6EE" stroke="#E6DAC8" strokeWidth="1" />
-        </g>
-
-        {/* MIDDLE TIER PLATE (For 12 count only) */}
-        {isTwelve && (
-          <g id="tier-mid-plate" filter="url(#standShadow)">
-            <ellipse cx="190" cy="235" rx="125" ry="20" fill="url(#brassSpindle)" />
-            <ellipse cx="190" cy="233" rx="121" ry="17" fill="url(#porcelainTierGrad)" />
-            <ellipse cx="190" cy="230" rx="112" ry="14" fill="#FAF6EE" stroke="#E6DAC8" strokeWidth="1" />
+          {/* Bottom Tier Plate */}
+          <g filter={`url(#standShad-${uid})`}>
+            <ellipse cx="190" cy={basePlateY + 4} rx={isSingle ? 114 : 164} ry="25" fill={`url(#brass-${uid})`} stroke={INK} strokeWidth="1.15" />
+            <ellipse cx="190" cy={basePlateY} rx={isSingle ? 108 : 158} ry="21" fill={`url(#porcelain-${uid})`} />
+            <ellipse cx="190" cy={basePlateY - 2} rx={isSingle ? 98 : 146} ry="17" fill="#FCF9F3" stroke="#E2D6C5" strokeWidth="1" />
           </g>
-        )}
 
-        {/* TOP TIER PLATE (For 3, 6, and 12 count) */}
-        {!isSingle && (
-          <g id="tier-top-plate" filter="url(#standShadow)">
-            <ellipse cx="190" cy="isTwelve ? 125 : 170" rx={isTwelve ? 85 : 105} ry="16" fill="url(#brassSpindle)" />
-            <ellipse cx="190" cy="isTwelve ? 123 : 168" rx={isTwelve ? 81 : 101} ry="14" fill="url(#porcelainTierGrad)" />
-            <ellipse cx="190" cy="isTwelve ? 120 : 165" rx={isTwelve ? 74 : 92} ry="11" fill="#FAF6EE" stroke="#E6DAC8" strokeWidth="1" />
-          </g>
-        )}
-      </svg>
+          {/* Middle Tier Plate (12 count) */}
+          {isTwelve && (
+            <g filter={`url(#standShad-${uid})`}>
+              <ellipse cx="190" cy={midPlateY + 3} rx="126" ry="20" fill={`url(#brass-${uid})`} stroke={INK} strokeWidth="1.1" />
+              <ellipse cx="190" cy={midPlateY} rx="120" ry="16" fill={`url(#porcelain-${uid})`} />
+              <ellipse cx="190" cy={midPlateY - 2} rx="110" ry="13" fill="#FCF9F3" stroke="#E2D6C5" strokeWidth="0.9" />
+            </g>
+          )}
 
-      {/* 4. OVERLAID INDIVIDUALLY CLICKABLE CUPCAKES ON TIERS */}
-      <div
-        style={{
-          position: 'relative',
-          marginTop: '-395px',
-          height: `${385 * scale}px`,
-          pointerEvents: 'none',
-        }}
-      >
-        {/* Tier Layout Slots based on count */}
-        {(() => {
-          let slots = [];
-          if (isSingle) {
-            // 1 cupcake centered on single plate
-            slots = [{ x: 50, y: 70, scale: 1.15 }];
-          } else if (isTrio) {
-            // Top: 1, Base: 2
-            slots = [
-              { x: 50, y: 30, scale: 0.95 },   // Top tier
-              { x: 32, y: 68, scale: 1.0 },    // Base left
-              { x: 68, y: 68, scale: 1.0 },    // Base right
-            ];
-          } else if (isSix) {
-            // Top: 2, Base: 4
-            slots = [
-              { x: 38, y: 30, scale: 0.88 },   // Top left
-              { x: 62, y: 30, scale: 0.88 },   // Top right
-              { x: 20, y: 68, scale: 0.95 },   // Base far left
-              { x: 40, y: 70, scale: 0.95 },   // Base mid left
-              { x: 60, y: 70, scale: 0.95 },   // Base mid right
-              { x: 80, y: 68, scale: 0.95 },   // Base far right
-            ];
-          } else {
-            // 12 Royal Stand (Top: 2, Mid: 4, Base: 6)
-            slots = [
-              { x: 40, y: 19, scale: 0.72 }, { x: 60, y: 19, scale: 0.72 }, // Top
-              { x: 26, y: 44, scale: 0.80 }, { x: 42, y: 45, scale: 0.80 }, { x: 58, y: 45, scale: 0.80 }, { x: 74, y: 44, scale: 0.80 }, // Mid
-              { x: 16, y: 70, scale: 0.85 }, { x: 30, y: 71, scale: 0.85 }, { x: 43, y: 72, scale: 0.85 }, { x: 57, y: 72, scale: 0.85 }, { x: 70, y: 71, scale: 0.85 }, { x: 84, y: 70, scale: 0.85 }, // Base
-            ];
-          }
+          {/* Top Tier Plate (3, 6, 12 count) — Properly expressed JSX `cy`! */}
+          {!isSingle && (
+            <g filter={`url(#standShad-${uid})`}>
+              <ellipse cx="190" cy={topPlateY + 3} rx={isTwelve ? 88 : 108} ry="16" fill={`url(#brass-${uid})`} stroke={INK} strokeWidth="1.1" />
+              <ellipse cx="190" cy={topPlateY} rx={isTwelve ? 82 : 102} ry="13" fill={`url(#porcelain-${uid})`} />
+              <ellipse cx="190" cy={topPlateY - 1.5} rx={isTwelve ? 74 : 92} ry="10.5" fill="#FCF9F3" stroke="#E2D6C5" strokeWidth="0.9" />
+            </g>
+          )}
 
-          return slots.slice(0, count).map((slot, idx) => {
-            const cupcake = cupcakes[idx] || {};
-            const isSelected = selectedIndex === idx;
-            const cream = CREAMS_CONFIG.find(c => c.id === cupcake?.frostingId) || CREAMS_CONFIG[1];
-            const sponge = SPONGES_CONFIG.find(s => s.id === cupcake?.spongeId) || SPONGES_CONFIG[0];
+          {/* Optional Glass Cloche */}
+          {hasCloche && (
+            <path
+              d="M 24 358 C 24 110 72 34 190 34 C 308 34 356 110 356 358 Z"
+              fill="rgba(232, 245, 252, 0.16)"
+              stroke="rgba(255, 255, 255, 0.8)"
+              strokeWidth="2.2"
+              style={{ pointerEvents: 'none' }}
+            />
+          )}
+        </svg>
 
-            return (
-              <div
-                key={idx}
-                onClick={() => onSelectCupcake && onSelectCupcake(idx)}
-                style={{
-                  position: 'absolute',
-                  left: `${slot.x}%`,
-                  top: `${slot.y}%`,
-                  transform: `translate(-50%, -50%) scale(${slot.scale * scale})`,
-                  cursor: 'pointer',
-                  pointerEvents: 'auto',
-                  transition: 'transform 0.2s ease, filter 0.2s ease',
-                  filter: isSelected
-                    ? 'drop-shadow(0 0 12px rgba(212,140,154,0.9)) drop-shadow(0 6px 8px rgba(0,0,0,0.2))'
-                    : 'drop-shadow(0 4px 6px rgba(0,0,0,0.14))',
-                  zIndex: 20 + Math.round(slot.y),
-                }}
-                title={`Cupcake #${idx + 1} (Tap to customize)`}
-              >
-                {/* Selection ring pill */}
-                {isSelected && (
-                  <div
+        {/* Overlaid Cupcakes Aligned Flush onto Plates */}
+        <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+          <AnimatePresence>
+            {slots.slice(0, count).map((slot, idx) => {
+              const cupcake = cupcakes[idx] || {};
+              const isSelected = selectedIndex === idx && Boolean(onSelectCupcake);
+              const leftPct = (slot.svgX / 380) * 100;
+              const topPct = (slot.svgY / 440) * 100;
+
+              return (
+                <div
+                  key={`${count}-${idx}`}
+                  style={{
+                    position: 'absolute',
+                    left: `${leftPct}%`,
+                    top: `${topPct}%`,
+                    transform: 'translate(-50%, -94%)',
+                    zIndex: 20 + Math.round(slot.svgY),
+                    pointerEvents: 'none',
+                  }}
+                >
+                  <motion.button
+                    type="button"
+                    initial={{ opacity: 0, scale: 0.6, y: -12 }}
+                    animate={{ opacity: 1, scale: slot.itemScale, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.5 }}
+                    transition={{ type: 'spring', stiffness: 300, damping: 22, delay: idx * 0.03 }}
+                    onClick={() => onSelectCupcake && onSelectCupcake(idx)}
+                    aria-label={`Select cupcake ${idx + 1}`}
                     style={{
-                      position: 'absolute',
-                      top: '-10px',
-                      left: '50%',
-                      transform: 'translateX(-50%)',
-                      background: '#561D2B',
-                      color: '#FAF7F2',
-                      fontSize: '0.65rem',
-                      fontWeight: 800,
-                      padding: '2px 8px',
-                      borderRadius: '10px',
-                      whiteSpace: 'nowrap',
-                      boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
+                      position: 'relative',
+                      transformOrigin: '50% 94%',
+                      background: 'none',
+                      border: 'none',
+                      padding: 0,
+                      cursor: onSelectCupcake ? 'pointer' : 'default',
+                      pointerEvents: onSelectCupcake ? 'auto' : 'none',
+                      filter: isSelected
+                        ? 'drop-shadow(0 0 10px rgba(184,89,110,0.85))'
+                        : 'drop-shadow(0 4px 6px rgba(36,24,20,0.14))',
                     }}
                   >
-                    #{idx + 1} Editing
-                  </div>
-                )}
-
-                {/* Watercolour Cupcake SVG */}
-                <svg viewBox="0 0 100 120" width={78} height={94}>
-                  <defs>
-                    <linearGradient id={`cupWash-${idx}`} x1="0%" y1="0%" x2="0%" y2="100%">
-                      <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.25" />
-                      <stop offset="100%" stopColor="#000000" stopOpacity="0.12" />
-                    </linearGradient>
-                  </defs>
-
-                  {/* Pleated Fluted Liner */}
-                  <polygon points="25,65 75,65 65,110 35,110" fill={cupcake?.linerColor || '#9C7A5B'} />
-                  <polygon points="25,65 75,65 65,110 35,110" fill={`url(#cupWash-${idx})`} />
-                  {[30, 40, 50, 60, 70].map((px, i) => (
-                    <line
-                      key={i}
-                      x1={px}
-                      y1="65"
-                      x2={35 + (px - 25) * 0.6}
-                      y2="110"
-                      stroke="rgba(0,0,0,0.2)"
-                      strokeWidth="1.2"
-                    />
-                  ))}
-
-                  {/* Baked Sponge Crumb Rise */}
-                  <ellipse cx="50" cy="65" rx="27" ry="10" fill={sponge.crumb || '#8E5A3C'} />
-
-                  {/* Watercolour Swirl Frosting */}
-                  <path
-                    d="M 24 62 C 20 40 40 28 50 18 C 60 28 80 40 76 62 C 72 70 28 70 24 62 Z"
-                    fill={cream.color}
-                    stroke="#E8DCB8"
-                    strokeWidth="0.8"
-                  />
-                  <ellipse cx="50" cy="52" rx="22" ry="7" fill={cream.color} />
-                  <ellipse cx="50" cy="38" rx="16" ry="6" fill={cream.color} />
-                  <path d="M 46 26 Q 50 14 54 26 Z" fill={cream.color} />
-
-                  {/* Topping on Cupcake */}
-                  {cupcake?.toppingId && (
-                    <g transform="translate(38, 6)">
-                      <ToppingVector id={cupcake.toppingId} scale={0.7} />
-                    </g>
-                  )}
-                </svg>
-              </div>
-            );
-          });
-        })()}
+                    {isSelected && (
+                      <span
+                        style={{
+                          position: 'absolute',
+                          top: '-14px',
+                          left: '50%',
+                          transform: 'translateX(-50%)',
+                          background: '#561D2B',
+                          color: '#FAF7F0',
+                          fontSize: '0.62rem',
+                          fontWeight: 700,
+                          padding: '2px 7px',
+                          borderRadius: '9999px',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        #{idx + 1}
+                      </span>
+                    )}
+                    <CupcakeIllustration cupcake={cupcake} index={idx} scale={1} />
+                  </motion.button>
+                </div>
+              );
+            })}
+          </AnimatePresence>
+        </div>
       </div>
     </div>
   );

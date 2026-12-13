@@ -2320,6 +2320,74 @@ a {
   transition: width 0.15s ease-out;
 }
 
+/* Unified Atelier Studio Responsive Layout */
+.atelier-studio-container {
+  max-width: 1280px;
+  margin: 28px auto;
+  padding: 0 24px;
+}
+
+.atelier-studio-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+.atelier-preview-card {
+  position: sticky;
+  top: 108px;
+  background: #FFFFFF;
+  border-radius: 18px;
+  border: 1px solid rgba(86, 29, 43, 0.14);
+  padding: 28px 20px;
+  box-shadow: 0 12px 32px rgba(86, 29, 43, 0.05);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+}
+
+.atelier-controls-card {
+  background: #FFFFFF;
+  border-radius: 18px;
+  border: 1px solid rgba(86, 29, 43, 0.14);
+  padding: 28px;
+  box-shadow: 0 12px 32px rgba(86, 29, 43, 0.05);
+  min-width: 0;
+}
+
+@media (max-width: 960px) {
+  .atelier-studio-container {
+    margin: 16px auto;
+    padding: 0 14px;
+  }
+  .atelier-studio-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .atelier-preview-card {
+    position: relative;
+    top: 0;
+    padding: 20px 12px;
+  }
+  .atelier-controls-card {
+    padding: 20px 16px;
+  }
+}
+
+@keyframes shakeHorizontal {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.shake-animation {
+  animation: shakeHorizontal 0.45s ease-in-out;
+}
+
 /* Reduced motion preference */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

@@ -1,8 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { getPublicGift, recordGiftOpen, submitGiftReaction } from '../../lib/giftsApi';
 import { LayeredBouquetScene } from '../../components/studio/LayeredBouquetScene';
-import { LayeredCakeScene, LayeredCupcakeScene } from '../../components/studio/dessertAssets';
-import { HamperScene } from '../../components/studio/HamperScene';
+import { HamperScene, CuratedHamperBoxScene } from '../../components/studio/HamperScene';
+import { FlowerVector, RibbonBow } from '../../components/studio/floralAssets';
+import { LETTER_PAPERS_CONFIG, WAX_SEALS_CONFIG } from '../../config/letterPapers.config';
 import { useNavigate } from '../../lib/router';
 import confetti from 'canvas-confetti';
 import {
@@ -17,89 +19,136 @@ import {
   Send,
   Lock,
   Clock,
-  ArrowRight
+  ArrowRight,
+  Download,
+  WifiOff,
+  Wind,
 } from 'lucide-react';
+
+// Subtle floating 2D botanical petals overlay (GPU transform/opacity only)
+const FloatingPetals = () => {
+  const petals = useMemo(
+    () => [
+      { left: '8%', delay: 0, dur: 9, color: '#F39CB2', size: 16 },
+      { left: '22%', delay: 2, dur: 11, color: '#FAD1DA', size: 13 },
+      { left: '38%', delay: 4, dur: 10, color: '#E8BFA8', size: 15 },
+      { left: '64%', delay: 1, dur: 12, color: '#F39CB2', size: 14 },
+      { left: '80%', delay: 3, dur: 9.5, color: '#C4B3DB', size: 15 },
+      { left: '92%', delay: 5, dur: 11.5, color: '#FAD1DA', size: 12 },
+    ],
+    []
+  );
+
+  return (
+    <div aria-hidden="true" style={{ position: 'fixed', inset: 0, pointerEvents: 'none', overflow: 'hidden', zIndex: 5 }}>
+      {petals.map((p, i) => (
+        <motion.div
+          key={i}
+          initial={{ y: -40, opacity: 0, rotate: 0 }}
+          animate={{ y: '105vh', opacity: [0, 0.7, 0.7, 0], rotate: 240, x: [0, 18, -14, 12] }}
+          transition={{ duration: p.dur, delay: p.delay, repeat: Infinity, ease: 'linear' }}
+          style={{ position: 'absolute', left: p.left, top: 0 }}
+        >
+          <svg width={p.size} height={p.size * 0.7} viewBox="0 0 24 16">
+            <path d="M 2 8 Q 12 0 22 8 Q 12 16 2 8 Z" fill={p.color} opacity="0.75" />
+          </svg>
+        </motion.div>
+      ))}
+    </div>
+  );
+};
 
 export const GiftReveal = ({ slug }) => {
   const navigate = useNavigate();
 
   const [loading, setLoading] = useState(true);
-  const [giftState, setGiftState] = useState(null); // 'success', 'scheduled', 'passcode_required', 'expired', 'disabled', 'not_found'
+  const [giftState, setGiftState] = useState(null);
   const [giftData, setGiftData] = useState(null);
   const [passcodeInput, setPasscodeInput] = useState('');
   const [passcodeError, setPasscodeError] = useState(null);
 
-  // Unboxing & Animation Stages
-  // 0: Wrapped Gift Box / Envelope with "Open Your Gift"
-  // 1: Unboxing opening animation
-  // 2: Full blooming reveal + Confetti burst
+  // 0: Sealed Gift Parcel, 1: Ribbon Unwrapping & Seal Breaking, 2: Full Revealed Gift
   const [revealStage, setRevealStage] = useState(0);
-
-  // Candles State for Cake
   const [candlesLit, setCandlesLit] = useState(true);
-
-  // Letter Flip / Unfold state
   const [isLetterOpen, setIsLetterOpen] = useState(false);
 
-  // Recipient Reaction & Thank You State
   const [selectedReaction, setSelectedReaction] = useState(null);
   const [thankYouNote, setThankYouNote] = useState('');
   const [thankYouSent, setThankYouSent] = useState(false);
 
-  // Ambient Audio State (Off by default as required)
+  // Audio off by default (no autoplay)
   const [isMuted, setIsMuted] = useState(true);
 
-  // Fetch gift on load
+  const playChime = (forcePlay = false) => {
+    if (isMuted && !forcePlay) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.05, ctx.currentTime + idx * 0.12 + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + idx * 0.12 + 1.2);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + idx * 0.12);
+        osc.stop(ctx.currentTime + idx * 0.12 + 1.25);
+      });
+    } catch {}
+  };
+
   const loadGift = async (enteredPasscode = null) => {
     setLoading(true);
     setPasscodeError(null);
     try {
       const res = await getPublicGift(slug, enteredPasscode);
       setGiftState(res.status);
-
-      if (res.status === 'success') {
+      // Save metadata across scheduled / passcode_required / success states so reveal_at displays cleanly
+      if (res) {
         setGiftData(res);
-        // Record open event
+      }
+      if (res.status === 'success') {
         recordGiftOpen(slug);
       } else if (res.status === 'passcode_invalid') {
-        setPasscodeError('Incorrect passcode. Please try again.');
+        setPasscodeError(res.message || 'Incorrect passcode. Please try again.');
       }
     } catch (err) {
       console.error('Error fetching public gift:', err);
-      setGiftState('not_found');
+      setGiftState('network_error');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (slug) {
-      loadGift();
-    }
+    if (slug) loadGift();
   }, [slug]);
 
-  // Trigger celebration confetti
   const triggerConfetti = () => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     try {
       confetti({
-        particleCount: 80,
-        spread: 70,
+        particleCount: 70,
+        spread: 68,
         origin: { y: 0.6 },
-        colors: ['#E05283', '#F799B5', '#FFD166', '#96A896', '#FAF4EB'],
+        colors: ['#D64161', '#F39CB2', '#E9C46A', '#899F89', '#FAF7F0'],
       });
-    } catch (e) {}
+    } catch {}
   };
 
-  // Open Gift Box Action
   const handleOpenGift = () => {
+    playChime();
     setRevealStage(1);
     setTimeout(() => {
       setRevealStage(2);
       triggerConfetti();
-    }, 900);
+    }, 850);
   };
 
-  // Blow out candles action
   const handleBlowCandles = () => {
     if (candlesLit) {
       setCandlesLit(false);
@@ -109,18 +158,17 @@ export const GiftReveal = ({ slug }) => {
     }
   };
 
-  // Download keepsake memory card
   const handleDownloadMemory = () => {
+    if (!giftData) return;
+    const isBouquetGift = giftData.gift_type === 'bouquet';
+    const cfg = giftData.configuration || {};
     const canvas = document.createElement('canvas');
     canvas.width = 800;
     canvas.height = 600;
     const ctx = canvas.getContext('2d');
 
-    // Background parchment
     ctx.fillStyle = '#FAF5EC';
     ctx.fillRect(0, 0, 800, 600);
-
-    // Decorative double border
     ctx.strokeStyle = '#D4C5B0';
     ctx.lineWidth = 4;
     ctx.strokeRect(24, 24, 752, 552);
@@ -128,7 +176,6 @@ export const GiftReveal = ({ slug }) => {
     ctx.lineWidth = 1;
     ctx.strokeRect(32, 32, 736, 536);
 
-    // Header branding
     ctx.fillStyle = '#561D2B';
     ctx.font = 'bold 24px serif';
     ctx.textAlign = 'center';
@@ -138,15 +185,13 @@ export const GiftReveal = ({ slug }) => {
     ctx.font = 'italic 16px serif';
     ctx.fillText('A little world of thoughtful gifts', 400, 110);
 
-    // Recipient line
     ctx.fillStyle = '#3A281E';
     ctx.font = '22px serif';
-    ctx.fillText(`Dearest ${recipient_name || 'Someone Special'},`, 400, 180);
+    ctx.fillText(`Dearest ${giftData.recipient_name || 'Someone Special'},`, 400, 180);
 
-    // Note body (multiline wrap)
-    const text = isBouquet
-      ? configuration.note?.text || 'Wishing you endless joy and beauty.'
-      : configuration.letter?.body || 'Wishing you sweetness in every moment.';
+    const text = isBouquetGift
+      ? cfg.note?.text || 'Wishing you endless joy and beauty.'
+      : cfg.letter?.body || 'Wishing you sweetness in every moment.';
 
     ctx.font = 'italic 20px serif';
     const words = text.split(' ');
@@ -154,8 +199,7 @@ export const GiftReveal = ({ slug }) => {
     let y = 240;
     for (let n = 0; n < words.length; n++) {
       const testLine = line + words[n] + ' ';
-      const metrics = ctx.measureText(testLine);
-      if (metrics.width > 600 && n > 0) {
+      if (ctx.measureText(testLine).width > 600 && n > 0) {
         ctx.fillText(line, 400, y);
         line = words[n] + ' ';
         y += 34;
@@ -165,24 +209,16 @@ export const GiftReveal = ({ slug }) => {
     }
     ctx.fillText(line, 400, y);
 
-    // Sign off
     ctx.font = 'italic 22px cursive, serif';
     ctx.fillStyle = '#561D2B';
-    ctx.fillText(`With love from ${sender_name || 'Someone Special'}`, 400, Math.max(y + 60, 480));
+    ctx.fillText(`With love from ${giftData.sender_name || 'Someone Special'}`, 400, Math.max(y + 60, 480));
 
-    // Date
-    ctx.font = '14px sans-serif';
-    ctx.fillStyle = '#9B9192';
-    ctx.fillText(new Date().toLocaleDateString(undefined, { dateStyle: 'long' }), 400, 530);
-
-    // Trigger download
     const link = document.createElement('a');
-    link.download = `petal-and-crumb-gift-${slug}.png`;
+    link.download = `petal-and-crumb-${slug}.png`;
     link.href = canvas.toDataURL('image/png');
     link.click();
   };
 
-  // Submit reaction
   const handleReaction = async (reaction) => {
     setSelectedReaction(reaction);
     await submitGiftReaction(slug, reaction, thankYouNote);
@@ -191,41 +227,40 @@ export const GiftReveal = ({ slug }) => {
 
   const handleSendThankYou = async (e) => {
     e.preventDefault();
-    if (!selectedReaction && !thankYouNote) return;
+    if (!selectedReaction && !thankYouNote.trim()) return;
     await submitGiftReaction(slug, selectedReaction || 'love', thankYouNote);
     setThankYouSent(true);
   };
 
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', background: '#FAF7F2', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-        <div className="blooming-loader" style={{ fontSize: '3rem', animation: 'spin 3s linear infinite' }}>
-          🌸
-        </div>
-        <p style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: '1.4rem', color: '#561D2B', marginTop: '16px', fontStyle: 'italic' }}>
-          Preparing something special for you...
+      <div style={{ minHeight: '100vh', background: '#FAF7F0', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
+        <motion.div animate={{ scale: [0.95, 1.06, 0.95], rotate: [0, 6, -6, 0] }} transition={{ duration: 2.8, repeat: Infinity }}>
+          <FlowerVector id="peony" scale={0.95} withStem={false} />
+        </motion.div>
+        <p style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: '1.35rem', color: '#561D2B', marginTop: '14px', fontStyle: 'italic' }}>
+          Preparing your keepsake gift...
         </p>
       </div>
     );
   }
 
-  // Graceful handling of Scheduled / Locked / Expired states
   if (giftState === 'scheduled') {
     return (
-      <div style={{ minHeight: '100vh', background: '#FAF7F2', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
-        <div style={{ maxWidth: '440px', background: '#FFFFFF', padding: '40px 32px', borderRadius: '24px', textAlign: 'center', border: '1px solid #EADBCC', boxShadow: '0 20px 40px rgba(86,29,43,0.08)' }}>
-          <Clock size={48} color="#B8596E" style={{ margin: '0 auto 16px' }} />
-          <h2 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.8rem', color: '#561D2B' }}>
+      <div style={{ minHeight: '100vh', background: '#FAF7F0', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
+        <div style={{ maxWidth: '440px', width: '100%', background: '#FFFFFF', padding: '40px 32px', borderRadius: '20px', textAlign: 'center', border: '1px solid #EADBCC', boxShadow: '0 18px 40px rgba(86,29,43,0.08)' }}>
+          <Clock size={42} color="#B8596E" style={{ margin: '0 auto 14px' }} />
+          <h1 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.85rem', color: '#561D2B', fontWeight: 400 }}>
             Not quite yet...
-          </h2>
-          <p style={{ color: '#6B6162', fontSize: '0.95rem', marginTop: '10px', lineHeight: '1.5' }}>
-            A thoughtful surprise was prepared for you, but it is scheduled to bloom on:
+          </h1>
+          <p style={{ color: '#655A5B', fontSize: '0.94rem', marginTop: '10px', lineHeight: 1.55 }}>
+            {giftData?.recipient_name ? `Dear ${giftData.recipient_name}, your` : 'Your'} handcrafted surprise is scheduled to bloom on:
           </p>
-          <div style={{ margin: '20px 0', padding: '12px', background: '#FAF5EE', borderRadius: '12px', fontWeight: 700, color: '#561D2B', fontSize: '1rem' }}>
-            {giftData?.reveal_at ? new Date(giftData.reveal_at).toLocaleString() : 'Soon'}
+          <div style={{ margin: '18px 0', padding: '12px 16px', background: '#FAF5EE', borderRadius: '12px', fontWeight: 700, color: '#561D2B', fontSize: '0.98rem' }}>
+            {giftData?.reveal_at ? new Date(giftData.reveal_at).toLocaleString() : 'Scheduled Time'}
           </div>
-          <p style={{ fontSize: '0.8rem', color: '#888' }}>
-            Please return when the clock strikes to open your gift!
+          <p style={{ fontSize: '0.8rem', color: '#8E8384' }}>
+            Return when the appointed moment arrives to unwrap it.
           </p>
         </div>
       </div>
@@ -234,53 +269,50 @@ export const GiftReveal = ({ slug }) => {
 
   if (giftState === 'passcode_required' || giftState === 'passcode_invalid') {
     return (
-      <div style={{ minHeight: '100vh', background: '#FAF7F2', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
-        <div style={{ maxWidth: '420px', width: '100%', background: '#FFFFFF', padding: '40px 32px', borderRadius: '24px', textAlign: 'center', border: '1px solid #EADBCC', boxShadow: '0 20px 40px rgba(86,29,43,0.08)' }}>
-          <Lock size={44} color="#561D2B" style={{ margin: '0 auto 16px' }} />
-          <h2 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.8rem', color: '#561D2B' }}>
+      <div style={{ minHeight: '100vh', background: '#FAF7F0', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
+        <div style={{ maxWidth: '420px', width: '100%', background: '#FFFFFF', padding: '40px 32px', borderRadius: '20px', textAlign: 'center', border: '1px solid #EADBCC', boxShadow: '0 18px 40px rgba(86,29,43,0.08)' }}>
+          <Lock size={40} color="#561D2B" style={{ margin: '0 auto 14px' }} />
+          <h1 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.8rem', color: '#561D2B', fontWeight: 400 }}>
             Passcode Protected
-          </h2>
-          <p style={{ color: '#6B6162', fontSize: '0.9rem', marginTop: '8px' }}>
-            The creator protected this gift with a secret passcode.
+          </h1>
+          <p style={{ color: '#655A5B', fontSize: '0.9rem', marginTop: '8px' }}>
+            Enter the secret passcode shared with you to unlock this gift.
           </p>
 
-          <form onSubmit={(e) => { e.preventDefault(); loadGift(passcodeInput); }} style={{ marginTop: '24px' }}>
+          <form onSubmit={(e) => { e.preventDefault(); loadGift(passcodeInput); }} style={{ marginTop: '22px' }}>
             <input
               type="password"
-              placeholder="Enter passcode..."
+              placeholder="Enter passcode"
               value={passcodeInput}
               onChange={(e) => setPasscodeInput(e.target.value)}
               style={{
                 width: '100%',
                 padding: '12px 16px',
-                borderRadius: '12px',
-                border: passcodeError ? '1.5px solid #D13368' : '1px solid #DFD5C6',
+                borderRadius: '10px',
+                border: passcodeError ? '1.5px solid #B8324F' : '1px solid #DFD5C6',
                 textAlign: 'center',
-                fontSize: '1.1rem',
-                letterSpacing: '3px',
+                fontSize: '1.05rem',
+                letterSpacing: '2px',
               }}
             />
-            {passcodeError && (
-              <p style={{ color: '#D13368', fontSize: '0.8rem', marginTop: '6px' }}>
-                {passcodeError}
-              </p>
-            )}
+            {passcodeError && <p style={{ color: '#B8324F', fontSize: '0.82rem', marginTop: '6px' }}>{passcodeError}</p>}
             <button
               type="submit"
               style={{
                 width: '100%',
-                marginTop: '16px',
+                marginTop: '14px',
                 background: '#561D2B',
-                color: '#FAF7F2',
+                color: '#FAF7F0',
                 border: 'none',
                 padding: '12px',
-                borderRadius: '50px',
+                borderRadius: '9999px',
                 fontWeight: 700,
-                fontSize: '0.95rem',
+                fontSize: '0.94rem',
                 cursor: 'pointer',
+                minHeight: '44px',
               }}
             >
-              Unlock Gift ✨
+              Unlock Gift
             </button>
           </form>
         </div>
@@ -290,14 +322,14 @@ export const GiftReveal = ({ slug }) => {
 
   if (giftState === 'network_error') {
     return (
-      <div style={{ minHeight: '100vh', background: '#FAF7F2', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
-        <div style={{ maxWidth: '440px', background: '#FFFFFF', padding: '40px 32px', borderRadius: '24px', textAlign: 'center', border: '1px solid #EADBCC', boxShadow: '0 16px 40px rgba(86,29,43,0.06)' }}>
-          <span style={{ fontSize: '3rem' }}>📡</span>
-          <h2 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.8rem', color: '#561D2B', marginTop: '12px' }}>
+      <div style={{ minHeight: '100vh', background: '#FAF7F0', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
+        <div style={{ maxWidth: '440px', width: '100%', background: '#FFFFFF', padding: '40px 32px', borderRadius: '20px', textAlign: 'center', border: '1px solid #EADBCC', boxShadow: '0 16px 36px rgba(86,29,43,0.06)' }}>
+          <WifiOff size={40} color="#B8596E" style={{ margin: '0 auto 14px' }} />
+          <h1 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.8rem', color: '#561D2B', fontWeight: 400 }}>
             Connection Error
-          </h2>
-          <p style={{ color: '#6B6162', fontSize: '0.9rem', marginTop: '10px', lineHeight: '1.5' }}>
-            We could not reach the gift server to load this surprise. Please check your internet connection or retry.
+          </h1>
+          <p style={{ color: '#655A5B', fontSize: '0.9rem', marginTop: '10px', lineHeight: 1.55 }}>
+            {giftData?.message || 'We could not reach the Petal & Crumb server to load this gift. Please verify network connectivity or backend configuration.'}
           </p>
           <button
             type="button"
@@ -305,12 +337,13 @@ export const GiftReveal = ({ slug }) => {
             style={{
               marginTop: '20px',
               background: '#561D2B',
-              color: '#FAF7F2',
+              color: '#FAF7F0',
               border: 'none',
               padding: '10px 24px',
-              borderRadius: '50px',
+              borderRadius: '9999px',
               fontWeight: 700,
               cursor: 'pointer',
+              minHeight: '42px',
             }}
           >
             Retry Connection
@@ -320,7 +353,7 @@ export const GiftReveal = ({ slug }) => {
     );
   }
 
-  if (giftState === 'disabled' || giftState === 'expired' || giftState === 'not_found' || giftState === 'invalid_link' || !giftData) {
+  if (giftState === 'disabled' || giftState === 'expired' || giftState === 'not_found' || giftState === 'invalid_link' || !giftData || giftData.status !== 'success') {
     const title =
       giftState === 'disabled'
         ? 'Gift Unavailable'
@@ -331,39 +364,41 @@ export const GiftReveal = ({ slug }) => {
         : 'Gift Not Found';
 
     const desc =
-      giftState === 'disabled'
-        ? 'This gift has been temporarily disabled by its creator.'
+      giftData?.message ||
+      (giftState === 'disabled'
+        ? 'This gift has been disabled by its creator.'
         : giftState === 'expired'
-        ? 'This thoughtful gift was set to expire and is no longer available.'
-        : giftState === 'invalid_link'
-        ? 'The link provided was empty or malformed.'
-        : 'This gift does not exist in our studio registry. Please check the slug or ask the creator for a fresh link.';
+        ? 'This thoughtful gift link has expired.'
+        : 'This gift link could not be found in our atelier registry.');
 
     return (
-      <div style={{ minHeight: '100vh', background: '#FAF7F2', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
-        <div style={{ maxWidth: '440px', background: '#FFFFFF', padding: '40px 32px', borderRadius: '24px', textAlign: 'center', border: '1px solid #EADBCC' }}>
-          <span style={{ fontSize: '3rem' }}>🌸</span>
-          <h2 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.8rem', color: '#561D2B', marginTop: '12px' }}>
+      <div style={{ minHeight: '100vh', background: '#FAF7F0', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
+        <div style={{ maxWidth: '440px', width: '100%', background: '#FFFFFF', padding: '40px 32px', borderRadius: '20px', textAlign: 'center', border: '1px solid #EADBCC' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '10px' }}>
+            <FlowerVector id="lily" scale={0.75} withStem={false} />
+          </div>
+          <h1 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.8rem', color: '#561D2B', fontWeight: 400 }}>
             {title}
-          </h2>
-          <p style={{ color: '#6B6162', fontSize: '0.9rem', marginTop: '10px' }}>
+          </h1>
+          <p style={{ color: '#655A5B', fontSize: '0.9rem', marginTop: '10px', lineHeight: 1.55 }}>
             {desc}
           </p>
           <button
             type="button"
             onClick={() => navigate('/')}
             style={{
-              marginTop: '20px',
+              marginTop: '22px',
               background: '#561D2B',
-              color: '#FAF7F2',
+              color: '#FAF7F0',
               border: 'none',
-              padding: '10px 24px',
-              borderRadius: '50px',
+              padding: '11px 26px',
+              borderRadius: '9999px',
               fontWeight: 700,
               cursor: 'pointer',
+              minHeight: '42px',
             }}
           >
-            Visit Petal & Crumb Studio
+            Visit Petal & Crumb Atelier
           </button>
         </div>
       </div>
@@ -372,385 +407,499 @@ export const GiftReveal = ({ slug }) => {
 
   const { gift_type, configuration = {}, sender_name, recipient_name } = giftData;
   const isBouquet = gift_type === 'bouquet';
+  const isHamper = gift_type === 'hamper' || configuration.dessertType === 'hamper';
+
+  const activePaper = LETTER_PAPERS_CONFIG.find((p) => p.id === configuration.letter?.paperId) || LETTER_PAPERS_CONFIG[0];
+  const activeSeal = WAX_SEALS_CONFIG.find((s) => s.id === configuration.letter?.waxSealId) || WAX_SEALS_CONFIG[0];
 
   return (
     <div
       className="gift-reveal-screen"
       style={{
         minHeight: '100vh',
-        background: 'radial-gradient(circle at 50% 30%, #FFFDF9 0%, #FAF2E9 100%)',
+        background: 'radial-gradient(circle at 50% 25%, #FFFDF9 0%, #FAF2E9 100%)',
         position: 'relative',
-        padding: '40px 20px 80px',
+        padding: '36px 18px 84px',
         overflow: 'hidden',
       }}
     >
-      {/* Ambient Audio Toggle */}
-      <div style={{ position: 'fixed', top: '20px', right: '20px', zIndex: 90 }}>
+      {revealStage === 2 && <FloatingPetals />}
+
+      {/* Audio Toggle (Off by default) */}
+      <div style={{ position: 'fixed', top: '18px', right: '18px', zIndex: 90 }}>
         <button
           type="button"
-          onClick={() => setIsMuted(prev => !prev)}
+          onClick={() => {
+            const nextMuted = !isMuted;
+            setIsMuted(nextMuted);
+            if (!nextMuted) playChime(true);
+          }}
           style={{
-            background: 'rgba(255,255,255,0.85)',
+            background: 'rgba(255,255,255,0.9)',
             border: '1px solid #DFD5C6',
             borderRadius: '50%',
-            width: '40px',
-            height: '40px',
+            width: '42px',
+            height: '42px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             cursor: 'pointer',
-            backdropFilter: 'blur(8px)',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.06)',
             color: '#561D2B',
+            boxShadow: '0 4px 12px rgba(0,0,0,0.06)',
           }}
-          title={isMuted ? 'Turn on gentle atmosphere sound' : 'Mute sound'}
+          aria-label={isMuted ? 'Enable gentle chime sound' : 'Mute sound'}
+          title={isMuted ? 'Turn on gentle chime' : 'Mute sound'}
         >
           {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
         </button>
       </div>
 
-      <div style={{ maxWidth: '800px', margin: '0 auto', textAlign: 'center' }}>
-        
-        {/* STAGE 0: ENVELOPE / GIFT BOX INTRO */}
-        {revealStage === 0 && (
-          <div className="reveal-intro-card" style={{ padding: '60px 20px' }}>
-            <span style={{ fontSize: '0.85rem', fontWeight: 600, textTransform: 'uppercase', color: '#B8596E', letterSpacing: '1px' }}>
-              Special Delivery for {recipient_name || 'You'}
-            </span>
-            <h1 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '2.8rem', color: '#561D2B', marginTop: '8px' }}>
-              Someone made something special for you.
-            </h1>
-            {sender_name && (
-              <p style={{ fontFamily: 'Dancing Script, cursive', fontSize: '1.6rem', color: '#7E384D', marginTop: '4px' }}>
-                With love from {sender_name}
-              </p>
-            )}
-
-            {/* Floating Gift Box / Wax Seal Presentation */}
-            <div
-              style={{
-                width: '180px',
-                height: '180px',
-                borderRadius: '32px',
-                background: '#FAF0E6',
-                border: '2px solid #EADBCC',
-                boxShadow: '0 24px 60px rgba(86,29,43,0.14)',
-                margin: '40px auto',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                animation: 'floatSlow 4s ease-in-out infinite',
-                cursor: 'pointer',
-              }}
-              onClick={handleOpenGift}
+      <div style={{ maxWidth: '820px', margin: '0 auto', textAlign: 'center', position: 'relative', zIndex: 10 }}>
+        <AnimatePresence mode="wait">
+          {/* STAGE 0: WAX-SEALED KEEPSAKE PARCEL */}
+          {revealStage === 0 && (
+            <motion.div
+              key="stage-0"
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94 }}
+              transition={{ duration: 0.5 }}
+              style={{ padding: '48px 16px' }}
             >
-              <div
+              <span style={{ fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', color: '#B8596E', letterSpacing: '0.14em' }}>
+                Special Delivery {recipient_name ? `for ${recipient_name}` : ''}
+              </span>
+              <h1 style={{ fontFamily: 'DM Serif Display, serif', fontSize: 'clamp(2rem, 5vw, 2.9rem)', color: '#561D2B', marginTop: '8px', fontWeight: 400 }}>
+                Someone made something special for you.
+              </h1>
+              {sender_name && (
+                <p style={{ fontFamily: 'Dancing Script, cursive', fontSize: '1.65rem', color: '#7E384D', marginTop: '4px' }}>
+                  Handcrafted by {sender_name}
+                </p>
+              )}
+
+              {/* Wax-Sealed Ribbon Parcel */}
+              <motion.button
+                type="button"
+                whileHover={{ scale: 1.03, y: -4 }}
+                whileTap={{ scale: 0.97 }}
+                animate={{ y: [0, -7, 0] }}
+                transition={{ y: { duration: 3.6, repeat: Infinity, ease: 'easeInOut' } }}
+                onClick={handleOpenGift}
                 style={{
-                  width: '70px',
-                  height: '70px',
-                  borderRadius: '50%',
-                  background: '#8A1C24',
-                  boxShadow: '0 6px 18px rgba(138,28,36,0.3)',
+                  width: '210px',
+                  height: '210px',
+                  borderRadius: '28px',
+                  background: 'linear-gradient(145deg, #FFFDF9 0%, #F4E8D8 100%)',
+                  border: '1.5px solid #DFCFC0',
+                  boxShadow: '0 24px 55px rgba(86,29,43,0.14)',
+                  margin: '36px auto',
                   display: 'flex',
+                  flexDirection: 'column',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: '#FAF5EB',
-                  fontSize: '2rem',
+                  position: 'relative',
+                  cursor: 'pointer',
                 }}
               >
-                {isBouquet ? '🌸' : '🎂'}
-              </div>
-              <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#6B4A38', marginTop: '14px' }}>
-                Break Wax Seal
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleOpenGift}
-              style={{
-                background: '#561D2B',
-                color: '#FAF7F2',
-                border: 'none',
-                padding: '16px 36px',
-                borderRadius: '50px',
-                fontFamily: 'DM Sans, sans-serif',
-                fontSize: '1.05rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-                boxShadow: '0 12px 30px rgba(86,29,43,0.25)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-              }}
-            >
-              <Gift size={20} />
-              <span>Open Your Gift</span>
-            </button>
-          </div>
-        )}
-
-        {/* STAGE 1: UNBOXING TRANSITION */}
-        {revealStage === 1 && (
-          <div style={{ padding: '80px 20px' }}>
-            <div style={{ fontSize: '3rem', animation: 'bounce 0.6s infinite alternate' }}>
-              🎁
-            </div>
-            <h3 style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: '1.8rem', fontStyle: 'italic', color: '#561D2B', marginTop: '16px' }}>
-              Unwrapping your thoughtful surprise...
-            </h3>
-          </div>
-        )}
-
-        {/* STAGE 2: FULL REVEALED COMPOSITION */}
-        {revealStage === 2 && (
-          <div className="full-reveal-content" style={{ animation: 'fadeIn 0.8s ease-out' }}>
-            <div style={{ marginBottom: '20px' }}>
-              <span style={{ fontSize: '0.8rem', fontWeight: 700, textTransform: 'uppercase', color: '#B8596E', letterSpacing: '1.5px' }}>
-                Handcrafted Just For You
-              </span>
-              <h2 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '2.4rem', color: '#561D2B', marginTop: '4px' }}>
-                {isBouquet
-                  ? 'Your Blooming Bouquet'
-                  : configuration.dessertType === 'cake'
-                  ? 'Your Handcrafted Cake'
-                  : 'Your Tiered Cupcake Stand'}
-              </h2>
-            </div>
-
-            {/* Main Visual Gift Scene */}
-            <div style={{ margin: '30px auto', display: 'flex', justifyContent: 'center' }}>
-              {isBouquet ? (
-                <LayeredBouquetScene
-                  flowers={configuration.flowers || []}
-                  foliageId={configuration.foliageId}
-                  wrappingId={configuration.wrappingId}
-                  ribbonId={configuration.ribbonId}
-                  seed={configuration.seed || 42}
-                  animateBloom={true}
-                  scale={1.05}
-                />
-              ) : (
-                <HamperScene
-                  hamperConfig={configuration.hamper || {}}
-                  dessertType={configuration.dessertType || 'cake'}
-                  cakeData={{
-                    ...(configuration.cake || {}),
-                    candlesLit,
-                  }}
-                  cupcakeData={configuration.cupcakeBox || {}}
-                  scale={1}
-                />
-              )}
-            </div>
-
-            {/* Candle Blowout Prompt for Cake */}
-            {!isBouquet && configuration.dessertType === 'cake' && configuration.cake?.candleCount > 0 && (
-              <div style={{ margin: '16px 0' }}>
-                <button
-                  type="button"
-                  onClick={handleBlowCandles}
+                <div style={{ position: 'absolute', top: '-26px', left: '50%', transform: 'translateX(-50%)', pointerEvents: 'none' }}>
+                  <RibbonBow ribbonId={configuration.ribbonId || configuration.hamper?.ribbonId || 'satin_blush'} scale={0.75} />
+                </div>
+                <div
                   style={{
-                    background: candlesLit ? '#FAF0E6' : '#EBF1EA',
-                    border: '1px solid ' + (candlesLit ? '#E29578' : '#96A896'),
-                    color: candlesLit ? '#8A1C24' : '#4A5B4C',
-                    padding: '8px 20px',
-                    borderRadius: '50px',
-                    fontSize: '0.85rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 14px rgba(0,0,0,0.06)',
+                    width: '68px',
+                    height: '68px',
+                    borderRadius: '50%',
+                    background: activeSeal.color || '#8A1C24',
+                    boxShadow: '0 8px 20px rgba(86, 29, 43, 0.28)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#FAF7F0',
+                    fontFamily: 'DM Serif Display, serif',
+                    fontSize: '1.35rem',
+                    marginTop: '14px',
                   }}
                 >
-                  {candlesLit ? '💨 Tap to Blow Out the Candles & Make a Wish!' : '✨ Wish Granted! (Candles Blown Out)'}
+                  {activeSeal.monogram || 'P&C'}
+                </div>
+                <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#561D2B', marginTop: '14px', letterSpacing: '0.04em' }}>
+                  Tap to Break Wax Seal
+                </span>
+              </motion.button>
+
+              <div>
+                <button
+                  type="button"
+                  onClick={handleOpenGift}
+                  style={{
+                    background: '#561D2B',
+                    color: '#FAF7F0',
+                    border: 'none',
+                    padding: '15px 34px',
+                    borderRadius: '9999px',
+                    fontSize: '1rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    boxShadow: '0 12px 30px rgba(86,29,43,0.24)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    minHeight: '48px',
+                  }}
+                >
+                  <Gift size={18} />
+                  <span>Open Your Gift</span>
                 </button>
               </div>
-            )}
+            </motion.div>
+          )}
 
-            {/* SWEET NOTE / LETTER MODAL / FLIP COMPONENT */}
-            <div style={{ maxWidth: '580px', margin: '40px auto', background: '#FFFFFF', borderRadius: '24px', border: '1px solid #EADBCC', padding: '36px 32px', boxShadow: '0 16px 40px rgba(86,29,43,0.06)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', color: '#B8596E', marginBottom: '8px' }}>
-                <Mail size={16} />
-                <span style={{ fontSize: '0.8rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px' }}>
-                  A Note Attached Just For You
-                </span>
-              </div>
-
-              {/* Note / Letter Body */}
-              <div
-                style={{
-                  fontFamily: isBouquet ? configuration.note?.font || 'Caveat, cursive' : configuration.letter?.font || 'Caveat, cursive',
-                  fontSize: '1.35rem',
-                  lineHeight: '1.6',
-                  color: '#3A281E',
-                  margin: '20px 0',
-                  whiteSpace: 'pre-wrap',
-                }}
-              >
-                {isBouquet
-                  ? configuration.note?.text || 'Wishing you endless joy and beauty.'
-                  : configuration.letter?.body || 'Wishing you sweetness in every moment.'}
-              </div>
-
-              <div style={{ textAlign: 'right', marginTop: '16px' }}>
-                <div style={{ fontSize: '1rem', color: '#777', fontStyle: 'italic' }}>Forever and always,</div>
-                <div style={{ fontFamily: 'Dancing Script, cursive', fontSize: '1.6rem', color: '#561D2B', marginTop: '2px' }}>
-                  {sender_name || 'With love'}
+          {/* STAGE 1: RIBBON UNWRAPPING TRANSITION */}
+          {revealStage === 1 && (
+            <motion.div
+              key="stage-1"
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1.04 }}
+              exit={{ opacity: 0, scale: 1.12 }}
+              transition={{ duration: 0.5 }}
+              style={{ padding: '110px 20px' }}
+            >
+              <motion.div animate={{ rotate: [0, 12, -12, 0], scale: [1, 1.15, 1] }} transition={{ duration: 0.8 }}>
+                <div style={{ display: 'flex', justifyContent: 'center' }}>
+                  <RibbonBow ribbonId={configuration.ribbonId || configuration.hamper?.ribbonId || 'satin_blush'} scale={1.1} />
                 </div>
+              </motion.div>
+              <h2 style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: '1.9rem', fontStyle: 'italic', color: '#561D2B', marginTop: '16px', fontWeight: 500 }}>
+                Untying silk ribbon & unfolding your surprise...
+              </h2>
+            </motion.div>
+          )}
+
+          {/* STAGE 2: FULL ANIMATED GIFT COMPOSITION + WAX-SEALED LETTER */}
+          {revealStage === 2 && (
+            <motion.div
+              key="stage-2"
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6 }}
+            >
+              <div style={{ marginBottom: '16px' }}>
+                <span style={{ fontSize: '0.76rem', fontWeight: 700, textTransform: 'uppercase', color: '#B8596E', letterSpacing: '0.14em' }}>
+                  Handcrafted Just For {recipient_name || 'You'}
+                </span>
+                <h1 style={{ fontFamily: 'DM Serif Display, serif', fontSize: 'clamp(1.9rem, 4vw, 2.5rem)', color: '#561D2B', marginTop: '4px', fontWeight: 400 }}>
+                  {isBouquet
+                    ? 'Your Blooming Botanical Bouquet'
+                    : isHamper
+                    ? 'Your Curated Atelier Hamper'
+                    : configuration.dessertType === 'cake'
+                    ? 'Your Celebration Cake'
+                    : 'Your Tiered Cupcake Collection'}
+                </h1>
               </div>
-            </div>
 
-            {/* RECIPIENT REACTION BAR */}
-            <div style={{ maxWidth: '500px', margin: '32px auto', background: '#FAF5EE', padding: '24px', borderRadius: '20px', border: '1px solid #DFD5C6' }}>
-              <h4 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.2rem', color: '#561D2B', marginBottom: '14px' }}>
-                Send a Little Love Back
-              </h4>
+              {/* Revealed Scene */}
+              <div style={{ margin: '24px auto', display: 'flex', justifyContent: 'center' }}>
+                {isBouquet ? (
+                  <LayeredBouquetScene
+                    flowers={configuration.flowers || []}
+                    foliageId={configuration.foliageId}
+                    wrappingId={configuration.wrappingId}
+                    ribbonId={configuration.ribbonId}
+                    arrangementStyle={configuration.arrangementStyle || 'round'}
+                    bouquetSize={configuration.bouquetSize || 1}
+                    seed={configuration.seed || 42}
+                    animateBloom={true}
+                    note={configuration.note}
+                    scale={1}
+                  />
+                ) : isHamper ? (
+                  <CuratedHamperBoxScene {...(configuration.hamper || {})} scale={1} />
+                ) : (
+                  <HamperScene
+                    hamperConfig={configuration.hamper || {}}
+                    dessertType={configuration.dessertType || 'cake'}
+                    cakeData={{
+                      ...(configuration.cake || {}),
+                      candlesLit,
+                      onBlowCandles: handleBlowCandles,
+                    }}
+                    cupcakeData={configuration.cupcakeBox || {}}
+                    scale={1}
+                  />
+                )}
+              </div>
 
-              {/* Reaction Buttons */}
-              <div style={{ display: 'flex', justifyContent: 'center', gap: '12px' }}>
-                {[
-                  { id: 'love', label: 'Love it!', emoji: '❤️' },
-                  { id: 'smile', label: 'Made me smile', emoji: '😊' },
-                  { id: 'hug', label: 'Warm Hug', emoji: '🫂' },
-                ].map((r) => (
+              {/* Interactive Candle Blowout Button for Cake */}
+              {!isBouquet && !isHamper && configuration.dessertType === 'cake' && configuration.cake?.candleCount > 0 && (
+                <div style={{ margin: '12px 0 24px' }}>
                   <button
-                    key={r.id}
                     type="button"
-                    onClick={() => handleReaction(r.id)}
+                    onClick={handleBlowCandles}
                     style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      padding: '8px 16px',
-                      borderRadius: '50px',
-                      background: selectedReaction === r.id ? '#561D2B' : '#FFFFFF',
-                      color: selectedReaction === r.id ? '#FAF7F2' : '#561D2B',
-                      border: '1px solid #DFD5C6',
-                      fontWeight: 600,
-                      fontSize: '0.85rem',
+                      background: candlesLit ? '#FAF0E6' : '#ECF2EC',
+                      border: `1px solid ${candlesLit ? '#E29578' : '#899F89'}`,
+                      color: candlesLit ? '#8A1C24' : '#355338',
+                      padding: '10px 22px',
+                      borderRadius: '9999px',
+                      fontSize: '0.86rem',
+                      fontWeight: 700,
                       cursor: 'pointer',
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      minHeight: '42px',
                     }}
                   >
-                    <span>{r.emoji}</span>
-                    <span>{r.label}</span>
+                    <Wind size={15} />
+                    <span>{candlesLit ? 'Make a Wish & Blow Out Candles' : 'Wish Granted — Relight Candles'}</span>
                   </button>
-                ))}
+                </div>
+              )}
+
+              {/* WAX-SEALED NOTE / LETTER WITH ANIMATED UNFOLD */}
+              <div style={{ maxWidth: '580px', margin: '28px auto' }}>
+                {!isLetterOpen && !isBouquet ? (
+                  <motion.button
+                    type="button"
+                    whileHover={{ scale: 1.02 }}
+                    onClick={() => setIsLetterOpen(true)}
+                    style={{
+                      width: '100%',
+                      padding: '32px 24px',
+                      background: '#F4E8D8',
+                      borderRadius: '18px',
+                      border: '1px solid #DFCFC0',
+                      boxShadow: '0 14px 32px rgba(86,29,43,0.08)',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: '12px',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: '52px',
+                        height: '52px',
+                        borderRadius: '50%',
+                        background: activeSeal.color,
+                        color: '#FAF7F0',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontFamily: 'DM Serif Display, serif',
+                        fontSize: '1.15rem',
+                      }}
+                    >
+                      {activeSeal.monogram}
+                    </div>
+                    <span style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.3rem', color: '#561D2B' }}>
+                      Unfold Accompanying Sweet Letter
+                    </span>
+                  </motion.button>
+                ) : (
+                  <motion.div
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    style={{
+                      background: isBouquet ? '#FFFFFF' : activePaper.bg,
+                      color: isBouquet ? '#3A281E' : activePaper.textColor,
+                      borderRadius: '20px',
+                      border: `1px solid ${isBouquet ? '#EADBCC' : activePaper.borderColor}`,
+                      padding: '32px 28px',
+                      boxShadow: '0 16px 40px rgba(86,29,43,0.07)',
+                      textAlign: 'center',
+                    }}
+                  >
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: '#B8596E', marginBottom: '10px' }}>
+                      <Mail size={15} />
+                      <span style={{ fontSize: '0.76rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+                        {isBouquet ? 'A Heartfelt Note For You' : configuration.letter?.title || 'A Sweet Letter For You'}
+                      </span>
+                    </div>
+
+                    <div
+                      style={{
+                        fontFamily: isBouquet ? configuration.note?.font || 'Caveat, cursive' : configuration.letter?.font || 'Caveat, cursive',
+                        fontSize: '1.35rem',
+                        lineHeight: 1.6,
+                        margin: '16px 0',
+                        whiteSpace: 'pre-wrap',
+                      }}
+                    >
+                      {isBouquet
+                        ? configuration.note?.text || 'Wishing you endless joy and beauty.'
+                        : configuration.letter?.body || 'Wishing you sweetness in every moment.'}
+                    </div>
+
+                    <div style={{ textAlign: 'right', marginTop: '16px' }}>
+                      <div style={{ fontSize: '0.92rem', color: '#756A69', fontStyle: 'italic' }}>Warmly,</div>
+                      {configuration.letter?.signatureType === 'drawn' && configuration.letter?.signatureSvg && !isBouquet ? (
+                        <img
+                          src={configuration.letter.signatureSvg}
+                          alt="Sender handwritten signature"
+                          style={{ height: '42px', display: 'inline-block', marginTop: '4px' }}
+                        />
+                      ) : (
+                        <div style={{ fontFamily: 'Dancing Script, cursive', fontSize: '1.55rem', color: '#561D2B', marginTop: '2px' }}>
+                          {sender_name || configuration.letter?.senderName || 'With love'}
+                        </div>
+                      )}
+                    </div>
+                  </motion.div>
+                )}
               </div>
 
-              {/* Thank You Note Input */}
-              {!thankYouSent ? (
-                <form onSubmit={handleSendThankYou} style={{ marginTop: '16px' }}>
-                  <div style={{ display: 'flex', gap: '8px' }}>
+              {/* RECIPIENT REACTION & THANK YOU REPLY */}
+              <div style={{ maxWidth: '520px', margin: '28px auto', background: '#FAF5EE', padding: '24px', borderRadius: '18px', border: '1px solid #DFD5C6' }}>
+                <h3 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.25rem', color: '#561D2B', marginBottom: '12px', fontWeight: 400 }}>
+                  Send a Note Back
+                </h3>
+
+                <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                  {[
+                    { id: 'love', label: 'Love it', Icon: Heart },
+                    { id: 'smile', label: 'Made me smile', Icon: Smile },
+                    { id: 'delighted', label: 'So thoughtful', Icon: Sparkles },
+                  ].map(({ id, label, Icon }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => handleReaction(id)}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '8px 16px',
+                        borderRadius: '9999px',
+                        background: selectedReaction === id ? '#561D2B' : '#FFFFFF',
+                        color: selectedReaction === id ? '#FAF7F0' : '#561D2B',
+                        border: '1px solid #DFD5C6',
+                        fontWeight: 600,
+                        fontSize: '0.84rem',
+                        cursor: 'pointer',
+                        minHeight: '40px',
+                      }}
+                    >
+                      <Icon size={14} />
+                      <span>{label}</span>
+                    </button>
+                  ))}
+                </div>
+
+                {!thankYouSent ? (
+                  <form onSubmit={handleSendThankYou} style={{ marginTop: '14px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                     <input
                       type="text"
-                      placeholder="Write a sweet thank-you note back..."
+                      placeholder="Write a thank-you note back..."
                       value={thankYouNote}
                       onChange={(e) => setThankYouNote(e.target.value)}
-                      style={{
-                        flex: 1,
-                        padding: '10px 14px',
-                        borderRadius: '24px',
-                        border: '1px solid #DFD5C6',
-                        fontSize: '0.85rem',
-                      }}
+                      style={{ flex: 1, minWidth: '190px', padding: '10px 14px', borderRadius: '9999px', border: '1px solid #DFD5C6', fontSize: '0.85rem' }}
                     />
                     <button
                       type="submit"
                       style={{
                         background: '#561D2B',
-                        color: '#FAF7F2',
+                        color: '#FAF7F0',
                         border: 'none',
                         padding: '10px 18px',
-                        borderRadius: '24px',
+                        borderRadius: '9999px',
                         fontWeight: 600,
                         fontSize: '0.85rem',
                         cursor: 'pointer',
-                        display: 'flex',
+                        display: 'inline-flex',
                         alignItems: 'center',
                         gap: '6px',
+                        minHeight: '40px',
                       }}
                     >
                       <Send size={13} />
                       <span>Send</span>
                     </button>
+                  </form>
+                ) : (
+                  <div style={{ marginTop: '12px', color: '#355338', fontSize: '0.85rem', fontWeight: 600 }}>
+                    Your thank-you reply has been sent.
                   </div>
-                </form>
-              ) : (
-                <div style={{ marginTop: '14px', color: '#4A5B4C', fontSize: '0.85rem', fontWeight: 600 }}>
-                  ✨ Your sweet reply has been sent to the sender!
-                </div>
-              )}
-            </div>
+                )}
+              </div>
 
-            {/* CTAs: Save Memory + Replay reveal + "Make one back" */}
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '16px', marginTop: '36px', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                onClick={handleDownloadMemory}
-                style={{
-                  background: '#FAF5EE',
-                  color: '#561D2B',
-                  border: '1.5px solid #DFD5C6',
-                  padding: '12px 24px',
-                  borderRadius: '50px',
-                  fontSize: '0.9rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                }}
-              >
-                <span>Save Keepsake Card 💌</span>
-              </button>
+              {/* FOOTER CTAs */}
+              <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', marginTop: '30px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={handleDownloadMemory}
+                  style={{
+                    background: '#FAF5EE',
+                    color: '#561D2B',
+                    border: '1px solid #DFD5C6',
+                    padding: '11px 22px',
+                    borderRadius: '9999px',
+                    fontSize: '0.88rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '7px',
+                    minHeight: '44px',
+                  }}
+                >
+                  <Download size={15} />
+                  <span>Save Keepsake Card</span>
+                </button>
 
-              <button
-                type="button"
-                onClick={() => setRevealStage(0)}
-                style={{
-                  background: '#FFFFFF',
-                  color: '#561D2B',
-                  border: '1px solid #561D2B',
-                  padding: '12px 24px',
-                  borderRadius: '50px',
-                  fontSize: '0.9rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                }}
-              >
-                <RotateCcw size={15} />
-                <span>Replay Reveal</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsLetterOpen(false);
+                    setRevealStage(0);
+                  }}
+                  style={{
+                    background: '#FFFFFF',
+                    color: '#561D2B',
+                    border: '1px solid #561D2B',
+                    padding: '11px 22px',
+                    borderRadius: '9999px',
+                    fontSize: '0.88rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '7px',
+                    minHeight: '44px',
+                  }}
+                >
+                  <RotateCcw size={15} />
+                  <span>Replay Reveal</span>
+                </button>
 
-              <button
-                type="button"
-                onClick={() => navigate('/')}
-                style={{
-                  background: '#561D2B',
-                  color: '#FAF7F2',
-                  border: 'none',
-                  padding: '12px 28px',
-                  borderRadius: '50px',
-                  fontSize: '0.9rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  boxShadow: '0 8px 20px rgba(86,29,43,0.2)',
-                }}
-              >
-                <span>Make a Gift Back</span>
-                <ArrowRight size={16} />
-              </button>
-            </div>
-          </div>
-        )}
+                <button
+                  type="button"
+                  onClick={() => navigate('/')}
+                  style={{
+                    background: '#561D2B',
+                    color: '#FAF7F0',
+                    border: 'none',
+                    padding: '11px 26px',
+                    borderRadius: '9999px',
+                    fontSize: '0.88rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '7px',
+                    minHeight: '44px',
+                  }}
+                >
+                  <span>Make a Gift Back</span>
+                  <ArrowRight size={15} />
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { LETTER_PAPERS_CONFIG, WAX_SEALS_CONFIG } from '../../config/letterPapers.config';
-import { Sparkles, PenTool, RotateCcw, Mail, Eye } from 'lucide-react';
+import { RotateCcw, Mail } from 'lucide-react';
 
 export const SweetLetterStudio = ({
   letterData = {},
@@ -82,7 +82,7 @@ export const SweetLetterStudio = ({
 
   return (
     <div className={`sweet-letter-studio ${className}`} style={{ width: '100%' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '32px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '32px' }}>
         {/* LEFT COLUMN: Controls & Inputs */}
         <div className="letter-controls" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <div>
@@ -253,25 +253,40 @@ export const SweetLetterStudio = ({
             <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#333', display: 'block', marginBottom: '8px' }}>
               Wax Seal Stamp
             </label>
-            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               {WAX_SEALS_CONFIG.map((seal) => (
                 <button
                   key={seal.id}
                   type="button"
                   onClick={() => updateField('waxSealId', seal.id)}
                   style={{
-                    display: 'flex',
+                    display: 'inline-flex',
                     alignItems: 'center',
-                    gap: '6px',
-                    padding: '6px 14px',
+                    gap: '7px',
+                    padding: '6px 13px',
                     borderRadius: '20px',
                     border: waxSealId === seal.id ? '2px solid #561D2B' : '1px solid #E0D4C5',
                     background: waxSealId === seal.id ? '#FAF0F2' : '#FFFFFF',
                     cursor: 'pointer',
-                    fontSize: '0.85rem',
+                    fontSize: '0.82rem',
                   }}
                 >
-                  <span>{seal.icon}</span>
+                  <span
+                    style={{
+                      width: '20px',
+                      height: '20px',
+                      borderRadius: '50%',
+                      background: seal.color,
+                      color: '#FAF7F0',
+                      fontSize: '0.62rem',
+                      fontFamily: 'DM Serif Display, serif',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {seal.monogram}
+                  </span>
                   <span style={{ fontWeight: 500 }}>{seal.name}</span>
                 </button>
               ))}
@@ -409,19 +424,20 @@ export const SweetLetterStudio = ({
                   {/* Wax seal ornament in corner */}
                   <div
                     style={{
-                      width: '36px',
-                      height: '36px',
+                      width: '38px',
+                      height: '38px',
                       borderRadius: '50%',
                       background: activeSeal.color,
                       color: '#FAF5EB',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: '1rem',
-                      boxShadow: '0 4px 10px rgba(0,0,0,0.25)',
+                      fontFamily: 'DM Serif Display, serif',
+                      fontSize: '0.9rem',
+                      boxShadow: '0 4px 10px rgba(0,0,0,0.22)',
                     }}
                   >
-                    {activeSeal.icon}
+                    {activeSeal.monogram}
                   </div>
                 </div>
 
@@ -495,11 +511,13 @@ export const SweetLetterStudio = ({
                   alignItems: 'center',
                   justifyContent: 'center',
                   color: '#FAF5EB',
-                  fontSize: '1.6rem',
-                  border: '2px solid rgba(255,255,255,0.2)',
+                  fontFamily: 'DM Serif Display, serif',
+                  fontSize: '1.15rem',
+                  border: '2px solid rgba(255,255,255,0.25)',
                 }}
               >
-                {activeSeal.icon}
+                {activeSeal.monogram}
+
               </div>
 
               <div

@@ -2,31 +2,28 @@ import React, { useState, useEffect } from 'react';
 import { listMyGifts, deleteGift, updateGift, createGift } from '../../lib/giftsApi';
 import { useNavigate } from '../../lib/router';
 import { QrCodeSvg } from '../../lib/qrCode';
+import { formatPrice } from '../../lib/pricing';
 import {
-  Sparkles,
-  Gift,
   Copy,
   ExternalLink,
   Trash2,
   QrCode,
   Search,
-  Filter,
   Plus,
-  Clock,
-  Check,
+  X,
   Eye,
-  Lock,
-  Layers,
-  X
+  EyeOff,
+  Flower2,
+  Sparkles,
 } from 'lucide-react';
 
-export const MyCreations = ({ currentUser, onRequireAuth }) => {
+export const MyCreations = ({ currentUser }) => {
   const navigate = useNavigate();
 
   const [creations, setCreations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterType, setFilterType] = useState('all'); // 'all', 'bouquet', 'dessert'
+  const [filterType, setFilterType] = useState('all'); // 'all' | 'bouquet' | 'dessert' | 'hamper'
   const [activeQrModal, setActiveQrModal] = useState(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
   const [copyFeedbackId, setCopyFeedbackId] = useState(null);
@@ -47,26 +44,23 @@ export const MyCreations = ({ currentUser, onRequireAuth }) => {
     fetchCreations();
   }, [currentUser]);
 
-  // Copy shareable link
   const handleCopyLink = (slug, id) => {
     const url = `${window.location.origin}/gift/${slug}`;
-    navigator.clipboard.writeText(url);
+    navigator.clipboard?.writeText(url);
     setCopyFeedbackId(id);
     setTimeout(() => setCopyFeedbackId(null), 2200);
   };
 
-  // Toggle active / disabled status
   const handleTogglePublic = async (gift) => {
-    const nextState = !gift.is_public;
+    const nextState = gift.is_public === false ? true : false;
     await updateGift(gift.id, { is_public: nextState });
     fetchCreations();
   };
 
-  // Duplicate gift
   const handleDuplicate = async (gift) => {
     await createGift({
       giftType: gift.gift_type,
-      recipientName: `${gift.recipient_name} (Copy)`,
+      recipientName: `${gift.recipient_name || 'Someone Special'} (Copy)`,
       senderName: gift.sender_name,
       occasion: gift.occasion,
       configuration: gift.configuration,
@@ -74,16 +68,17 @@ export const MyCreations = ({ currentUser, onRequireAuth }) => {
     fetchCreations();
   };
 
-  // Delete gift
   const handleDelete = async (id) => {
     await deleteGift(id);
     setDeleteConfirmId(null);
     fetchCreations();
   };
 
-  // Filtering & Search
-  const filteredCreations = creations.filter(gift => {
-    const matchesType = filterType === 'all' || gift.gift_type === filterType;
+  const filteredCreations = creations.filter((gift) => {
+    const isHamper = gift.gift_type === 'hamper' || gift.configuration?.dessertType === 'hamper';
+    const matchesType =
+      filterType === 'all' ||
+      (filterType === 'hamper' ? isHamper : gift.gift_type === filterType && !isHamper);
     const matchesSearch =
       !searchQuery ||
       gift.recipient_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -91,79 +86,103 @@ export const MyCreations = ({ currentUser, onRequireAuth }) => {
     return matchesType && matchesSearch;
   });
 
+  const getEditRoute = (gift) => {
+    if (gift.gift_type === 'bouquet') return `/create/bouquet?edit=${gift.id}`;
+    if (gift.gift_type === 'hamper' || gift.configuration?.dessertType === 'hamper') {
+      return `/create/hamper?edit=${gift.id}`;
+    }
+    return `/create/dessert/${gift.configuration?.dessertType === 'cupcake' ? 'cupcake' : 'cake'}?edit=${gift.id}`;
+  };
+
   return (
-    <div className="my-creations-page" style={{ minHeight: '100vh', background: '#FAF7F2', padding: '40px 24px 80px' }}>
+    <div className="my-creations-page" style={{ minHeight: '100vh', background: '#FAF7F0', padding: '40px 24px 80px' }}>
       <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-        
-        {/* Top Header */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '20px', marginBottom: '36px' }}>
+        {/* Header */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '20px', marginBottom: '32px' }}>
           <div>
-            <span style={{ fontSize: '0.8rem', fontWeight: 700, textTransform: 'uppercase', color: '#B8596E', letterSpacing: '1.2px' }}>
+            <span style={{ fontSize: '0.76rem', fontWeight: 700, textTransform: 'uppercase', color: '#B8596E', letterSpacing: '0.12em' }}>
               Atelier Dashboard
             </span>
-            <h1 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '2.4rem', color: '#561D2B', marginTop: '4px' }}>
+            <h1 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '2.3rem', color: '#561D2B', marginTop: '4px', fontWeight: 400 }}>
               My Creations
             </h1>
-            <p style={{ color: '#6B6162', fontSize: '0.95rem', marginTop: '4px' }}>
-              Manage your handcrafted bouquets, celebratory hampers, and shareable recipient links.
+            <p style={{ color: '#655A5B', fontSize: '0.94rem', marginTop: '4px' }}>
+              Manage your saved bouquets, cakes, cupcakes, hampers, and shareable links.
             </p>
           </div>
 
-          {/* New Creation Dropdown/Buttons */}
-          <div style={{ display: 'flex', gap: '12px' }}>
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
             <button
               type="button"
               onClick={() => navigate('/create/bouquet')}
               style={{
                 background: '#561D2B',
-                color: '#FAF7F2',
+                color: '#FAF7F0',
                 border: 'none',
-                padding: '12px 22px',
-                borderRadius: '50px',
-                fontSize: '0.9rem',
+                padding: '11px 20px',
+                borderRadius: '9999px',
+                fontSize: '0.86rem',
                 fontWeight: 700,
                 cursor: 'pointer',
-                display: 'flex',
+                display: 'inline-flex',
                 alignItems: 'center',
-                gap: '8px',
-                boxShadow: '0 6px 18px rgba(86,29,43,0.18)',
+                gap: '6px',
               }}
             >
-              <Plus size={16} />
-              <span>Create Bouquet</span>
+              <Plus size={15} />
+              <span>Bouquet</span>
             </button>
             <button
               type="button"
-              onClick={() => navigate('/create/dessert')}
+              onClick={() => navigate('/create/dessert/cake')}
               style={{
-                background: '#FAF4EB',
+                background: '#FFFFFF',
                 color: '#561D2B',
                 border: '1.5px solid #561D2B',
-                padding: '12px 22px',
-                borderRadius: '50px',
-                fontSize: '0.9rem',
+                padding: '11px 20px',
+                borderRadius: '9999px',
+                fontSize: '0.86rem',
                 fontWeight: 700,
                 cursor: 'pointer',
-                display: 'flex',
+                display: 'inline-flex',
                 alignItems: 'center',
-                gap: '8px',
+                gap: '6px',
               }}
             >
-              <Plus size={16} />
-              <span>Create Dessert</span>
+              <Plus size={15} />
+              <span>Cake</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/create/hamper')}
+              style={{
+                background: '#FFFFFF',
+                color: '#561D2B',
+                border: '1.5px solid #D48C9A',
+                padding: '11px 20px',
+                borderRadius: '9999px',
+                fontSize: '0.86rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+              }}
+            >
+              <Plus size={15} />
+              <span>Hamper</span>
             </button>
           </div>
         </div>
 
-        {/* Filter & Search Bar */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px', background: '#FFFFFF', padding: '16px 20px', borderRadius: '16px', border: '1px solid #EADBCC', marginBottom: '28px' }}>
-          
-          {/* Type Filter Pills */}
-          <div style={{ display: 'flex', gap: '8px' }}>
+        {/* Filters */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px', background: '#FFFFFF', padding: '14px 18px', borderRadius: '14px', border: '1px solid #EADBCC', marginBottom: '26px' }}>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             {[
               { id: 'all', label: 'All Gifts' },
-              { id: 'bouquet', label: 'Bouquets 🌸' },
-              { id: 'dessert', label: 'Cakes & Hampers 🎂' },
+              { id: 'bouquet', label: 'Bouquets' },
+              { id: 'dessert', label: 'Cakes & Cupcakes' },
+              { id: 'hamper', label: 'Hampers' },
             ].map((f) => (
               <button
                 key={f.id}
@@ -171,10 +190,10 @@ export const MyCreations = ({ currentUser, onRequireAuth }) => {
                 onClick={() => setFilterType(f.id)}
                 style={{
                   background: filterType === f.id ? '#561D2B' : '#FAF5EE',
-                  color: filterType === f.id ? '#FAF7F2' : '#561D2B',
+                  color: filterType === f.id ? '#FAF7F0' : '#561D2B',
                   border: 'none',
-                  padding: '8px 16px',
-                  borderRadius: '30px',
+                  padding: '8px 15px',
+                  borderRadius: '9999px',
                   fontSize: '0.82rem',
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -185,59 +204,66 @@ export const MyCreations = ({ currentUser, onRequireAuth }) => {
             ))}
           </div>
 
-          {/* Search Input */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#FAF7F2', padding: '8px 14px', borderRadius: '30px', border: '1px solid #DFD5C6', minWidth: '240px' }}>
-            <Search size={15} color="#888" />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#FAF7F0', padding: '8px 14px', borderRadius: '9999px', border: '1px solid #DFD5C6', minWidth: '220px', flex: '0 1 280px' }}>
+            <Search size={15} color="#8E8384" />
             <input
               type="text"
               placeholder="Search recipient or occasion..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              style={{ border: 'none', background: 'transparent', outline: 'none', fontSize: '0.85rem', width: '100%', color: '#333' }}
+              style={{ border: 'none', background: 'transparent', outline: 'none', fontSize: '0.84rem', width: '100%', color: '#241C1B' }}
             />
           </div>
         </div>
 
-        {/* Creations Grid */}
+        {/* Grid */}
         {loading ? (
-          <div style={{ textAlign: 'center', padding: '60px 0', color: '#6B6162' }}>
-            <span style={{ fontSize: '2rem' }}>🌸</span>
+          <div style={{ textAlign: 'center', padding: '64px 0', color: '#655A5B' }}>
+            <Flower2 size={32} color="#B8596E" style={{ margin: '0 auto' }} />
             <p style={{ marginTop: '10px', fontStyle: 'italic', fontFamily: 'Cormorant Garamond, serif', fontSize: '1.2rem' }}>
               Retrieving your creations...
             </p>
           </div>
         ) : filteredCreations.length === 0 ? (
-          /* Empty State */
-          <div style={{ textAlign: 'center', padding: '80px 24px', background: '#FFFFFF', borderRadius: '24px', border: '1px dashed #D48C9A' }}>
-            <div style={{ fontSize: '3rem', marginBottom: '16px' }}>✨</div>
-            <h3 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.8rem', color: '#561D2B' }}>
-              No creations found
-            </h3>
-            <p style={{ color: '#6B6162', fontSize: '0.95rem', maxWidth: '420px', margin: '8px auto 24px' }}>
-              You haven't crafted any bouquets or desserts yet. Start your first thoughtful creation now!
+          <div style={{ textAlign: 'center', padding: '72px 24px', background: '#FFFFFF', borderRadius: '20px', border: '1px dashed #D48C9A' }}>
+            <Sparkles size={32} color="#B8596E" style={{ margin: '0 auto 12px' }} />
+            <h2 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.75rem', color: '#561D2B', fontWeight: 400 }}>
+              No creations yet
+            </h2>
+            <p style={{ color: '#655A5B', fontSize: '0.92rem', maxWidth: '420px', margin: '8px auto 24px' }}>
+              Begin in any of our four digital gifting studios and your creations will appear here.
             </p>
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '14px' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap' }}>
               <button
                 type="button"
                 onClick={() => navigate('/create/bouquet')}
-                style={{ background: '#561D2B', color: '#FAF7F2', border: 'none', padding: '12px 24px', borderRadius: '50px', fontWeight: 700, cursor: 'pointer' }}
+                style={{ background: '#561D2B', color: '#FAF7F0', border: 'none', padding: '11px 22px', borderRadius: '9999px', fontWeight: 700, cursor: 'pointer' }}
               >
-                Create a Bouquet 🌸
+                Create Bouquet
               </button>
               <button
                 type="button"
                 onClick={() => navigate('/create/dessert')}
-                style={{ background: '#FAF4EB', color: '#561D2B', border: '1.5px solid #561D2B', padding: '12px 24px', borderRadius: '50px', fontWeight: 700, cursor: 'pointer' }}
+                style={{ background: '#FAF4EB', color: '#561D2B', border: '1.5px solid #561D2B', padding: '11px 22px', borderRadius: '9999px', fontWeight: 700, cursor: 'pointer' }}
               >
-                Create a Dessert 🎂
+                Create Dessert
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/create/hamper')}
+                style={{ background: '#FFFFFF', color: '#561D2B', border: '1.5px solid #D48C9A', padding: '11px 22px', borderRadius: '9999px', fontWeight: 700, cursor: 'pointer' }}
+              >
+                Create Hamper
               </button>
             </div>
           </div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '24px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', gap: '20px' }}>
             {filteredCreations.map((gift) => {
               const isBouquet = gift.gift_type === 'bouquet';
-              const isOpened = !!gift.first_opened_at;
+              const isHamper = gift.gift_type === 'hamper' || gift.configuration?.dessertType === 'hamper';
+              const isOpened = Boolean(gift.first_opened_at);
+              const isDisabled = gift.is_public === false;
               const isScheduled = gift.reveal_at && new Date(gift.reveal_at) > new Date();
 
               return (
@@ -245,190 +271,163 @@ export const MyCreations = ({ currentUser, onRequireAuth }) => {
                   key={gift.id}
                   style={{
                     background: '#FFFFFF',
-                    borderRadius: '20px',
+                    borderRadius: '18px',
                     border: '1px solid #EADBCC',
-                    padding: '24px',
-                    boxShadow: '0 8px 25px rgba(86,29,43,0.05)',
+                    padding: '22px',
+                    boxShadow: '0 8px 22px rgba(86,29,43,0.04)',
                     display: 'flex',
                     flexDirection: 'column',
                     justifyContent: 'space-between',
                   }}
                 >
                   <div>
-                    {/* Card Top: Badges */}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '8px', flexWrap: 'wrap' }}>
                       <span
                         style={{
-                          fontSize: '0.72rem',
+                          fontSize: '0.7rem',
                           fontWeight: 700,
                           textTransform: 'uppercase',
                           padding: '4px 10px',
-                          borderRadius: '12px',
-                          background: isBouquet ? '#FAF0F2' : '#FFF5EB',
-                          color: isBouquet ? '#B8596E' : '#C88A42',
+                          borderRadius: '9999px',
+                          background: isBouquet ? '#FAF0F2' : isHamper ? '#ECF2EC' : '#FFF5EB',
+                          color: isBouquet ? '#B8596E' : isHamper ? '#355338' : '#A06526',
                         }}
                       >
-                        {isBouquet ? '🌸 Floral Bouquet' : '🎂 Dessert Hamper'}
+                        {isBouquet
+                          ? 'Floral Bouquet'
+                          : isHamper
+                          ? 'Atelier Hamper'
+                          : gift.configuration?.dessertType === 'cupcake'
+                          ? 'Cupcake Stand'
+                          : 'Celebration Cake'}
                       </span>
 
-                      {/* Status Indicator */}
                       <span
                         style={{
-                          fontSize: '0.72rem',
+                          fontSize: '0.7rem',
                           fontWeight: 600,
-                          padding: '3px 8px',
+                          padding: '3px 9px',
                           borderRadius: '8px',
-                          background: isOpened ? '#EBF1EA' : isScheduled ? '#FFF9E6' : '#FAF5EE',
-                          color: isOpened ? '#4A5B4C' : isScheduled ? '#B8860B' : '#777',
+                          background: isDisabled ? '#FDF0F2' : isOpened ? '#ECF2EC' : isScheduled ? '#FFF9E6' : '#FAF5EE',
+                          color: isDisabled ? '#9F182D' : isOpened ? '#355338' : isScheduled ? '#9A7210' : '#655A5B',
                         }}
                       >
-                        {isOpened ? 'Opened by recipient' : isScheduled ? 'Scheduled' : 'Awaiting open'}
+                        {isDisabled ? 'Disabled' : isOpened ? 'Opened' : isScheduled ? 'Scheduled' : 'Ready to open'}
                       </span>
                     </div>
 
-                    <h3 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.35rem', color: '#561D2B', lineHeight: '1.25' }}>
-                      For {gift.recipient_name || 'Someone Special'}
-                    </h3>
-                    <p style={{ fontSize: '0.8rem', color: '#888', marginTop: '4px' }}>
-                      Occasion: {gift.occasion || 'Thoughtful Moment'} • {new Date(gift.created_at).toLocaleDateString()}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px' }}>
+                      <h3 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.3rem', color: '#561D2B', fontWeight: 400 }}>
+                        For {gift.recipient_name || 'Someone Special'}
+                      </h3>
+                      {gift.configuration?.totalPrice && (
+                        <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#8A5260' }}>
+                          {formatPrice(gift.configuration.totalPrice)}
+                        </span>
+                      )}
+                    </div>
+                    <p style={{ fontSize: '0.78rem', color: '#8E8384', marginTop: '3px' }}>
+                      {gift.occasion || 'Thoughtful Gift'} • {new Date(gift.created_at).toLocaleDateString()}
                     </p>
 
-                    {/* Preview Note Snippet */}
                     <div
                       style={{
-                        margin: '16px 0',
-                        padding: '12px',
-                        background: '#FAF7F2',
-                        borderRadius: '12px',
-                        fontSize: '0.85rem',
+                        margin: '14px 0',
+                        padding: '10px 12px',
+                        background: '#FAF7F0',
+                        borderRadius: '10px',
+                        fontSize: '0.82rem',
                         fontStyle: 'italic',
-                        color: '#6B4A38',
-                        lineHeight: '1.4',
+                        color: '#5C4236',
+                        lineHeight: 1.4,
                         borderLeft: '3px solid #B8596E',
                       }}
                     >
-                      "{gift.configuration?.note?.text || gift.configuration?.letter?.body?.slice(0, 80) || 'A sweet gift for you.'}..."
+                      "{(gift.configuration?.note?.text || gift.configuration?.letter?.body || 'A thoughtful gift crafted for you.').slice(0, 88)}..."
                     </div>
                   </div>
 
-                  {/* Card Action Buttons */}
-                  <div style={{ borderTop: '1px solid #F0E6D8', paddingTop: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                      {/* Copy Link Button */}
+                  <div style={{ borderTop: '1px solid #F0E6D8', paddingTop: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
+                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                       <button
                         type="button"
                         onClick={() => handleCopyLink(gift.public_slug, gift.id)}
-                        title="Copy Shareable Link"
                         style={{
-                          background: copyFeedbackId === gift.id ? '#96A896' : '#FAF5EE',
+                          background: copyFeedbackId === gift.id ? '#6D886E' : '#FAF5EE',
                           color: copyFeedbackId === gift.id ? '#FFFFFF' : '#561D2B',
                           border: 'none',
-                          padding: '8px 12px',
+                          padding: '7px 11px',
                           borderRadius: '8px',
-                          fontSize: '0.78rem',
+                          fontSize: '0.76rem',
                           fontWeight: 600,
                           cursor: 'pointer',
-                          display: 'flex',
+                          display: 'inline-flex',
                           alignItems: 'center',
                           gap: '4px',
                         }}
                       >
-                        <Copy size={13} />
-                        <span>{copyFeedbackId === gift.id ? 'Copied!' : 'Copy'}</span>
+                        <Copy size={12} />
+                        <span>{copyFeedbackId === gift.id ? 'Copied' : 'Copy'}</span>
                       </button>
 
-                      {/* View QR Button */}
                       <button
                         type="button"
                         onClick={() => setActiveQrModal(gift)}
-                        title="View Print QR Code"
-                        style={{
-                          background: '#FAF5EE',
-                          color: '#561D2B',
-                          border: 'none',
-                          padding: '8px 10px',
-                          borderRadius: '8px',
-                          cursor: 'pointer',
-                        }}
+                        aria-label="Show QR Code"
+                        style={{ background: '#FAF5EE', color: '#561D2B', border: 'none', padding: '7px 9px', borderRadius: '8px', cursor: 'pointer' }}
                       >
                         <QrCode size={14} />
                       </button>
 
-                      {/* Edit Button */}
                       <button
                         type="button"
-                        onClick={() => {
-                          const target = isBouquet
-                            ? `/create/bouquet?edit=${gift.id}`
-                            : `/create/dessert/${gift.configuration?.dessertType === 'cake' ? 'cake' : 'cupcake'}?edit=${gift.id}`;
-                          navigate(target);
-                        }}
-                        title="Edit Creation"
-                        style={{
-                          background: '#FAF5EE',
-                          color: '#561D2B',
-                          border: 'none',
-                          padding: '8px 10px',
-                          borderRadius: '8px',
-                          cursor: 'pointer',
-                          fontSize: '0.78rem',
-                          fontWeight: 600,
-                        }}
+                        onClick={() => navigate(getEditRoute(gift))}
+                        style={{ background: '#FAF5EE', color: '#561D2B', border: 'none', padding: '7px 10px', borderRadius: '8px', cursor: 'pointer', fontSize: '0.76rem', fontWeight: 600 }}
                       >
                         Edit
                       </button>
 
-                      {/* Duplicate Button */}
                       <button
                         type="button"
                         onClick={() => handleDuplicate(gift)}
-                        title="Duplicate Creation"
-                        style={{
-                          background: '#FAF5EE',
-                          color: '#561D2B',
-                          border: 'none',
-                          padding: '8px 10px',
-                          borderRadius: '8px',
-                          cursor: 'pointer',
-                          fontSize: '0.78rem',
-                          fontWeight: 600,
-                        }}
+                        style={{ background: '#FAF5EE', color: '#561D2B', border: 'none', padding: '7px 10px', borderRadius: '8px', cursor: 'pointer', fontSize: '0.76rem', fontWeight: 600 }}
                       >
-                        Duplicate
+                        Copy Gift
                       </button>
 
-                      {/* Open Recipient Preview */}
+                      <button
+                        type="button"
+                        onClick={() => handleTogglePublic(gift)}
+                        title={isDisabled ? 'Enable public link' : 'Disable public link'}
+                        aria-label={isDisabled ? 'Enable public link' : 'Disable public link'}
+                        style={{ background: '#FAF5EE', color: '#561D2B', border: 'none', padding: '7px 9px', borderRadius: '8px', cursor: 'pointer' }}
+                      >
+                        {isDisabled ? <EyeOff size={14} /> : <Eye size={14} />}
+                      </button>
+
                       <button
                         type="button"
                         onClick={() => navigate(`/gift/${gift.public_slug}`)}
-                        title="Open Live Recipient Reveal"
-                        style={{
-                          background: '#FAF5EE',
-                          color: '#561D2B',
-                          border: 'none',
-                          padding: '8px 10px',
-                          borderRadius: '8px',
-                          cursor: 'pointer',
-                        }}
+                        aria-label="Open gift reveal"
+                        style={{ background: '#FAF5EE', color: '#561D2B', border: 'none', padding: '7px 9px', borderRadius: '8px', cursor: 'pointer' }}
                       >
                         <ExternalLink size={14} />
                       </button>
                     </div>
 
-                    {/* Delete Action with inline confirm */}
                     {deleteConfirmId === gift.id ? (
                       <div style={{ display: 'flex', gap: '4px' }}>
                         <button
                           type="button"
                           onClick={() => handleDelete(gift.id)}
-                          style={{ background: '#D13368', color: '#FFF', border: 'none', padding: '4px 8px', borderRadius: '6px', fontSize: '0.72rem', cursor: 'pointer' }}
+                          style={{ background: '#B8324F', color: '#FFF', border: 'none', padding: '5px 9px', borderRadius: '6px', fontSize: '0.72rem', cursor: 'pointer' }}
                         >
-                          Confirm
+                          Delete
                         </button>
                         <button
                           type="button"
                           onClick={() => setDeleteConfirmId(null)}
-                          style={{ background: '#EEE', color: '#333', border: 'none', padding: '4px 8px', borderRadius: '6px', fontSize: '0.72rem', cursor: 'pointer' }}
+                          style={{ background: '#EEE', color: '#333', border: 'none', padding: '5px 9px', borderRadius: '6px', fontSize: '0.72rem', cursor: 'pointer' }}
                         >
                           Cancel
                         </button>
@@ -437,10 +436,10 @@ export const MyCreations = ({ currentUser, onRequireAuth }) => {
                       <button
                         type="button"
                         onClick={() => setDeleteConfirmId(gift.id)}
-                        title="Delete gift"
-                        style={{ background: 'none', border: 'none', color: '#9B9192', cursor: 'pointer', padding: '6px' }}
+                        aria-label="Delete gift"
+                        style={{ background: 'none', border: 'none', color: '#8E8384', cursor: 'pointer', padding: '6px' }}
                       >
-                        <Trash2 size={15} />
+                        <Trash2 size={14} />
                       </button>
                     )}
                   </div>
@@ -451,18 +450,18 @@ export const MyCreations = ({ currentUser, onRequireAuth }) => {
         )}
       </div>
 
-      {/* QR Code Presentation Modal */}
+      {/* QR Modal */}
       {activeQrModal && (
         <div
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(0,0,0,0.5)',
-            backdropFilter: 'blur(6px)',
+            background: 'rgba(0,0,0,0.48)',
+            backdropFilter: 'blur(5px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            zIndex: 100,
+            zIndex: 120,
             padding: '20px',
           }}
           onClick={() => setActiveQrModal(null)}
@@ -470,12 +469,11 @@ export const MyCreations = ({ currentUser, onRequireAuth }) => {
           <div
             style={{
               background: '#FFFFFF',
-              borderRadius: '24px',
-              padding: '36px',
+              borderRadius: '20px',
+              padding: '32px',
               maxWidth: '360px',
               width: '100%',
               textAlign: 'center',
-              boxShadow: '0 24px 60px rgba(0,0,0,0.2)',
               position: 'relative',
             }}
             onClick={(e) => e.stopPropagation()}
@@ -483,42 +481,35 @@ export const MyCreations = ({ currentUser, onRequireAuth }) => {
             <button
               type="button"
               onClick={() => setActiveQrModal(null)}
-              style={{ position: 'absolute', top: '16px', right: '16px', background: 'none', border: 'none', cursor: 'pointer', color: '#888' }}
+              style={{ position: 'absolute', top: '14px', right: '14px', background: 'none', border: 'none', cursor: 'pointer', color: '#655A5B' }}
             >
               <X size={18} />
             </button>
-
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: '#B8596E' }}>
+            <span style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', color: '#B8596E' }}>
               Printable Card QR
             </span>
-            <h3 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.4rem', color: '#561D2B', marginTop: '4px' }}>
-              {activeQrModal.recipient_name}
+            <h3 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.35rem', color: '#561D2B', marginTop: '4px', fontWeight: 400 }}>
+              For {activeQrModal.recipient_name}
             </h3>
-            <p style={{ fontSize: '0.82rem', color: '#6B6162', margin: '8px 0 20px' }}>
-              Scan with any mobile camera to open the recipient reveal experience instantly.
-            </p>
-
-            <div style={{ display: 'flex', justifyContent: 'center' }}>
-              <QrCodeSvg value={`${window.location.origin}/gift/${activeQrModal.public_slug}`} size={180} />
+            <div style={{ display: 'flex', justifyContent: 'center', margin: '18px 0' }}>
+              <QrCodeSvg value={`${window.location.origin}/gift/${activeQrModal.public_slug}`} size={172} />
             </div>
-
             <button
               type="button"
               onClick={() => handleCopyLink(activeQrModal.public_slug, 'modal')}
               style={{
-                marginTop: '20px',
                 width: '100%',
                 background: '#561D2B',
-                color: '#FAF7F2',
+                color: '#FAF7F0',
                 border: 'none',
-                padding: '10px',
-                borderRadius: '50px',
-                fontWeight: 600,
-                fontSize: '0.85rem',
+                padding: '11px',
+                borderRadius: '9999px',
+                fontWeight: 700,
+                fontSize: '0.86rem',
                 cursor: 'pointer',
               }}
             >
-              Copy Link to Clipboard
+              Copy Share Link
             </button>
           </div>
         </div>

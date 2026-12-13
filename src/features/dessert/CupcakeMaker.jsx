@@ -1,709 +1,713 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { CUPCAKE_CONFIG, SPONGES_CONFIG, CREAMS_CONFIG, TOPPINGS_CONFIG } from '../../config/dessert.config';
+import { FLOWERS_CONFIG } from '../../config/flowers.config';
 import { HAMPER_CONFIG } from '../../config/hamper.config';
-import { LayeredCupcakeScene } from '../../components/studio/dessertAssets';
+import { LayeredCupcakeScene, ToppingVector } from '../../components/studio/dessertAssets';
+import { FlowerVector } from '../../components/studio/floralAssets';
 import { HamperScene } from '../../components/studio/HamperScene';
 import { SweetLetterStudio } from '../../components/studio/SweetLetterStudio';
-import { createGift } from '../../lib/giftsApi';
-import { useNavigate } from '../../lib/router';
-import { QrCodeSvg } from '../../lib/qrCode';
-import {
-  Sparkles,
-  ArrowRight,
-  ArrowLeft,
-  Check,
-  Copy,
-  Lock,
-  Calendar,
-  Layers
-} from 'lucide-react';
+import { createGift, updateGift, getGiftById, saveDraft, getDraft } from '../../lib/giftsApi';
+import { calculateCupcakePricing, formatPrice } from '../../lib/pricing';
+import { useNavigate, useRouter } from '../../lib/router';
+import { StudioHeaderBar, StudioStepFooter, ShareGiftPanel } from '../../components/ui/AtelierUI';
 
 const CUPCAKE_STEPS = [
-  { id: 1, name: 'Stand Size' },
+  { id: 1, name: 'Stand & Packaging' },
   { id: 2, name: 'Cupcake Design' },
-  { id: 3, name: 'Presentation & Stand' },
+  { id: 3, name: 'Presentation Accents' },
   { id: 4, name: 'Sweet Letter' },
   { id: 5, name: 'Preview & Share' },
 ];
 
-export const CupcakeMaker = () => {
+export const CupcakeMaker = ({ currentUser }) => {
   const navigate = useNavigate();
+  const { query } = useRouter();
+  const editGiftId = query?.edit || null;
+
+  const initialDraft = useMemo(() => {
+    if (editGiftId) return null;
+    const d = getDraft();
+    return d?.giftType === 'dessert' && d.configuration?.dessertType === 'cupcake' ? d.configuration : null;
+  }, [editGiftId]);
 
   const [currentStep, setCurrentStep] = useState(1);
-  const [boxSize, setBoxSize] = useState(6); // Stand size: 1, 3, 6, 12
+  const [boxSize, setBoxSize] = useState(() => initialDraft?.cupcakeBox?.boxSize || 6);
+  const [packagingId, setPackagingId] = useState(() => initialDraft?.cupcakeBox?.packagingId || 'tiered_stand');
   const [selectedCupcakeIndex, setSelectedCupcakeIndex] = useState(0);
 
-  // Cupcakes array state
   const [cupcakes, setCupcakes] = useState(() => {
-    return Array(12).fill(null).map((_, i) => ({
+    if (initialDraft?.cupcakeBox?.cupcakes) {
+      const padded = [...initialDraft.cupcakeBox.cupcakes];
+      while (padded.length < 12) {
+        padded.push({
+          spongeId: 'vanilla',
+          frostingId: 'vanilla_buttercream',
+          pipingStyle: 'swirl',
+          toppingId: 'sprinkles',
+          linerColor: '#F8F4EC',
+          floralAccentId: '',
+          flagText: '',
+        });
+      }
+      return padded;
+    }
+    return Array.from({ length: 12 }, (_, i) => ({
       spongeId: 'vanilla',
       frostingId: i % 2 === 0 ? 'strawberry_cream' : 'vanilla_buttercream',
-      pipingStyle: 'swirl',
+      pipingStyle: i % 2 === 0 ? 'rosette' : 'swirl',
       toppingId: i === 0 ? 'cherries' : i === 1 ? 'strawberries' : 'sprinkles',
-      linerColor: '#F4C2C2',
+      linerColor: i % 2 === 0 ? '#EBBEBF' : '#F8F4EC',
+      floralAccentId: i === 1 ? 'rose' : '',
+      flagText: '',
     }));
   });
 
   const [allSame, setAllSame] = useState(false);
 
-  // Presentation Stand Customization State (No Boxes)
-  const [hamperConfig, setHamperConfig] = useState({
-    styleId: 'tiered_stand',
-    standColor: '#F8F6F0',
-    topperText: 'Sweet Surprise! ✨',
-    decorations: ['silk_ribbon', 'fairy_lights', 'floral_garnish'],
-  });
+  const [hamperConfig, setHamperConfig] = useState(
+    () =>
+      initialDraft?.hamper || {
+        styleId: 'tiered_stand',
+        standColor: '#F8F5EE',
+        topperText: 'Sweet Surprise',
+        decorations: ['silk_ribbon', 'floral_garnish'],
+      }
+  );
 
-  // Sweet Letter State
-  const [letterData, setLetterData] = useState({
-    recipientName: '',
-    senderName: '',
-    title: 'A sweet box of happiness for you',
-    body: 'Hand-picked with love. May each little cupcake bring a smile to your face today!',
-    paperId: 'pressed_flowers',
-    font: 'Dancing Script, cursive',
-    waxSealId: 'heart',
-    signatureType: 'typed',
-    signatureSvg: '',
-  });
+  const [letterData, setLetterData] = useState(
+    () =>
+      initialDraft?.letter || {
+        recipientName: '',
+        senderName: '',
+        title: 'A sweet assortment curated for you',
+        body: 'Hand-piped with love. May every bite brighten your day!',
+        paperId: 'pressed_flowers',
+        font: 'Dancing Script, cursive',
+        waxSealId: 'heart',
+        signatureType: 'typed',
+        signatureSvg: '',
+      }
+  );
 
-  // Gifting State
   const [isSaving, setIsSaving] = useState(false);
   const [savedGift, setSavedGift] = useState(null);
+  const [saveError, setSaveError] = useState(null);
+  const [isLocalOnly, setIsLocalOnly] = useState(false);
   const [passcode, setPasscode] = useState('');
   const [revealAt, setRevealAt] = useState('');
-  const [copiedLink, setCopiedLink] = useState(false);
+  const [loadedEditId, setLoadedEditId] = useState(null);
+
+  useEffect(() => {
+    if (!editGiftId || editGiftId === loadedEditId) return;
+    let active = true;
+    getGiftById(editGiftId).then((gift) => {
+      if (!active || !gift) return;
+      const cfg = gift.configuration || {};
+      const box = cfg.cupcakeBox || {};
+      if (box.boxSize) setBoxSize(box.boxSize);
+      if (box.packagingId) setPackagingId(box.packagingId);
+      if (Array.isArray(box.cupcakes) && box.cupcakes.length > 0) {
+        const padded = [...box.cupcakes];
+        while (padded.length < 12) {
+          padded.push({ ...padded[0] });
+        }
+        setCupcakes(padded);
+      }
+      if (cfg.hamper) setHamperConfig(cfg.hamper);
+      if (cfg.letter) setLetterData(cfg.letter);
+      setLoadedEditId(editGiftId);
+    });
+    return () => {
+      active = false;
+    };
+  }, [editGiftId, loadedEditId]);
 
   const activeCupcake = cupcakes[selectedCupcakeIndex] || cupcakes[0];
 
+  const pricing = useMemo(
+    () => calculateCupcakePricing({ boxSize, cupcakes, packagingId }),
+    [boxSize, cupcakes, packagingId]
+  );
+
+  useEffect(() => {
+    if (editGiftId) return;
+    saveDraft('dessert', {
+      dessertType: 'cupcake',
+      cupcakeBox: {
+        boxSize,
+        packagingId,
+        cupcakes: cupcakes.slice(0, boxSize),
+      },
+      hamper: hamperConfig,
+      letter: letterData,
+      totalPrice: pricing.total,
+    });
+  }, [editGiftId, boxSize, packagingId, cupcakes, hamperConfig, letterData, pricing.total]);
+
   const updateActiveCupcake = (field, value) => {
-    setCupcakes(prev => {
+    setCupcakes((prev) => {
       const copy = [...prev];
       if (allSame) {
-        return copy.map(c => ({ ...c, [field]: value }));
+        return copy.map((c) => ({ ...c, [field]: value }));
       }
       copy[selectedCupcakeIndex] = { ...copy[selectedCupcakeIndex], [field]: value };
       return copy;
     });
   };
 
-  const handleNextStep = () => {
-    setCurrentStep(s => Math.min(CUPCAKE_STEPS.length, s + 1));
-  };
-
-  const handlePrevStep = () => {
-    setCurrentStep(s => Math.max(1, s - 1));
-  };
-
   const handleSaveAndGenerate = async () => {
     setIsSaving(true);
-    try {
-      const result = await createGift({
-        giftType: 'dessert',
-        recipientName: letterData.recipientName || 'Someone Special',
-        senderName: letterData.senderName || '',
-        occasion: 'Celebration',
-        isPublic: true,
-        revealAt: revealAt ? new Date(revealAt).toISOString() : null,
-        passcode: passcode || null,
-        configuration: {
-          dessertType: 'cupcake',
-          cupcakeBox: {
-            boxSize,
-            cupcakes: cupcakes.slice(0, boxSize),
-          },
-          hamper: hamperConfig,
-          letter: letterData,
-        },
-      });
+    setSaveError(null);
 
-      if (result?.success) {
+    const configuration = {
+      dessertType: 'cupcake',
+      cupcakeBox: {
+        boxSize,
+        packagingId,
+        cupcakes: cupcakes.slice(0, boxSize),
+      },
+      hamper: hamperConfig,
+      letter: letterData,
+      totalPrice: pricing.total,
+    };
+
+    try {
+      const result = editGiftId && currentUser
+        ? await updateGift(editGiftId, {
+            recipient_name: letterData.recipientName || 'Someone Special',
+            sender_name: letterData.senderName || '',
+            occasion: 'Celebration',
+            reveal_at: revealAt ? new Date(revealAt).toISOString() : null,
+            ...(passcode ? { passcode } : {}),
+            configuration,
+          })
+        : await createGift({
+            giftType: 'dessert',
+            recipientName: letterData.recipientName || 'Someone Special',
+            senderName: letterData.senderName || '',
+            occasion: 'Celebration',
+            isPublic: true,
+            revealAt: revealAt ? new Date(revealAt).toISOString() : null,
+            passcode: passcode || null,
+            configuration,
+          });
+
+      if (result?.success && result.gift) {
         setSavedGift(result.gift);
+        setIsLocalOnly(Boolean(result.localOnly));
+        if (result.error) setSaveError(result.error);
+      } else {
+        setSaveError(result?.error || 'Could not save this cupcake gift.');
       }
     } catch (err) {
-      console.error('Failed to save cupcake gift:', err);
+      setSaveError(err.message || 'Unexpected error saving cupcake collection.');
     } finally {
       setIsSaving(false);
     }
   };
 
-  const shareUrl = savedGift ? `${window.location.origin}/gift/${savedGift.public_slug}` : '';
-
-  const copyToClipboard = () => {
-    if (!shareUrl) return;
-    navigator.clipboard.writeText(shareUrl);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2500);
-  };
-
   return (
-    <div className="cupcake-maker-page" style={{ minHeight: '100vh', background: '#FAF7F2', paddingBottom: '80px' }}>
-      {/* Studio Header Stepper */}
-      <div
-        style={{
-          borderBottom: '1px solid rgba(184, 89, 110, 0.15)',
-          background: '#FFFFFF',
-          padding: '16px 24px',
-          position: 'sticky',
-          top: 0,
-          zIndex: 80,
-          boxShadow: '0 4px 20px rgba(0,0,0,0.03)',
-        }}
-      >
-        <div style={{ maxWidth: '1280px', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: '#B8596E', letterSpacing: '1px' }}>
-                Crumb Studio
-              </span>
-              <span style={{ color: '#D48C9A' }}>•</span>
-              <span style={{ fontSize: '0.8rem', color: '#6B6162' }}>Artisanal Cupcake Box Studio</span>
-            </div>
-            <h2 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.4rem', color: '#561D2B' }}>
-              Curate Your Cupcake Box
-            </h2>
-          </div>
+    <div className="cupcake-maker-page" style={{ minHeight: '100vh', background: '#FAF7F0', paddingBottom: '80px' }}>
+      <StudioHeaderBar
+        studioName="Cupcake Studio"
+        subtitle="Crumb Studio Patisserie"
+        title="Curate Your Cupcake Collection"
+        steps={CUPCAKE_STEPS}
+        currentStep={currentStep}
+        onSelectStep={setCurrentStep}
+        pricing={pricing}
+      />
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: '#FAF5EE', padding: '6px 14px', borderRadius: '50px' }}>
-            {CUPCAKE_STEPS.map((step) => {
-              const isPast = currentStep > step.id;
-              const isCurrent = currentStep === step.id;
-              return (
-                <div
-                  key={step.id}
-                  onClick={() => setCurrentStep(step.id)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                    cursor: 'pointer',
-                    opacity: isPast || isCurrent ? 1 : 0.45,
-                  }}
-                >
-                  <span
-                    style={{
-                      width: '24px',
-                      height: '24px',
-                      borderRadius: '50%',
-                      background: isCurrent ? '#561D2B' : isPast ? '#96A896' : '#DFD4C6',
-                      color: '#FFFFFF',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: '0.75rem',
-                      fontWeight: 700,
-                    }}
-                  >
-                    {isPast ? <Check size={12} /> : step.id}
-                  </span>
-                  <span style={{ fontSize: '0.8rem', fontWeight: isCurrent ? 700 : 500, color: isCurrent ? '#561D2B' : '#6B6162', display: isCurrent ? 'inline' : 'none' }}>
-                    {step.name}
-                  </span>
-                  {step.id < CUPCAKE_STEPS.length && <span style={{ color: '#D6C8B8', margin: '0 2px' }}>›</span>}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* Main Grid */}
-      <div style={{ maxWidth: '1280px', margin: '32px auto', padding: '0 24px' }}>
+      <div className="atelier-studio-container">
         {currentStep === 4 ? (
-          /* Step 4: Sweet Letter Studio */
-          <div style={{ background: '#FFFFFF', borderRadius: '24px', padding: '40px', border: '1px solid rgba(184,89,110,0.15)' }}>
+          <div className="atelier-controls-card">
             <SweetLetterStudio letterData={letterData} onChange={setLetterData} />
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '32px', borderTop: '1px solid #EADBCC', paddingTop: '20px' }}>
-              <button
-                type="button"
-                onClick={handlePrevStep}
-                style={{ background: 'none', border: 'none', color: '#561D2B', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
-              >
-                <ArrowLeft size={16} /> Back to Hamper
-              </button>
-              <button
-                type="button"
-                onClick={handleNextStep}
-                style={{ background: '#561D2B', color: '#FAF7F2', border: 'none', padding: '10px 24px', borderRadius: '50px', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
-              >
-                <span>Next: Final Preview</span>
-                <ArrowRight size={16} />
-              </button>
-            </div>
+            <StudioStepFooter
+              currentStep={currentStep}
+              totalSteps={CUPCAKE_STEPS.length}
+              nextStepName={CUPCAKE_STEPS[currentStep]?.name}
+              onPrev={() => setCurrentStep(3)}
+              onNext={() => setCurrentStep(5)}
+            />
           </div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '40px', alignItems: 'start' }}>
-            
-            {/* Live Visual Preview Panel */}
-            <div
-              style={{
-                position: 'sticky',
-                top: '110px',
-                background: '#FFFFFF',
-                borderRadius: '24px',
-                border: '1px solid rgba(184,89,110,0.14)',
-                padding: '32px 24px',
-                boxShadow: '0 12px 35px rgba(86,29,43,0.06)',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-              }}
-            >
+          <div className="atelier-studio-grid">
+            {/* LEFT: Tiered Cupcake Stand Preview */}
+            <div className="atelier-preview-card">
               {currentStep === 3 ? (
                 <HamperScene
                   hamperConfig={hamperConfig}
                   dessertType="cupcake"
-                  cupcakeData={{ boxSize, cupcakes }}
+                  cupcakeData={{ boxSize, packagingId, cupcakes }}
                   scale={0.95}
                 />
               ) : (
                 <>
                   <LayeredCupcakeScene
                     boxSize={boxSize}
+                    packagingId={packagingId}
                     cupcakes={cupcakes}
                     selectedIndex={selectedCupcakeIndex}
                     onSelectCupcake={(idx) => setSelectedCupcakeIndex(idx)}
                     scale={1}
                   />
-                  <div style={{ fontSize: '0.8rem', color: '#888', marginTop: '12px' }}>
-                    Tap any cupcake in the box above to customize it individually.
+                  <div style={{ fontSize: '0.78rem', color: '#655A5B', marginTop: '10px', textAlign: 'center' }}>
+                    Tap any cupcake on the stand to edit it individually (currently editing #{selectedCupcakeIndex + 1}).
                   </div>
                 </>
               )}
             </div>
 
-            {/* Interactive Step Controls */}
-            <div
-              style={{
-                background: '#FFFFFF',
-                borderRadius: '24px',
-                border: '1px solid rgba(184,89,110,0.14)',
-                padding: '32px',
-                boxShadow: '0 12px 35px rgba(86,29,43,0.06)',
-              }}
-            >
-              {/* STEP 1: STAND SIZE (1, 3, 6, 12 NO BOXES) */}
-              {currentStep === 1 && (
-                <div>
-                  <h3 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.6rem', color: '#561D2B' }}>
-                    1. Choose Tiered Stand Size
-                  </h3>
-                  <p style={{ fontSize: '0.88rem', color: '#6B6162', marginBottom: '24px' }}>
-                    Select how many artisanal cupcakes to arrange on your pedestal or tiered stand. (No boxes)
-                  </p>
-
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '14px' }}>
-                    {CUPCAKE_CONFIG.standSizes.map((st) => (
-                      <div
-                        key={st.count}
-                        onClick={() => {
-                          setBoxSize(st.count);
-                          if (selectedCupcakeIndex >= st.count) setSelectedCupcakeIndex(0);
-                        }}
-                        style={{
-                          background: boxSize === st.count ? '#FAF4EB' : '#FFFFFF',
-                          border: boxSize === st.count ? '2px solid #561D2B' : '1px solid #E8DFD5',
-                          borderRadius: '16px',
-                          padding: '18px 16px',
-                          cursor: 'pointer',
-                          transition: 'all 0.2s ease',
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
-                          <span style={{ fontSize: '1.9rem', fontFamily: 'DM Serif Display, serif', color: '#561D2B' }}>
-                            {st.count}
-                          </span>
-                          <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#B8596E', textTransform: 'uppercase' }}>
-                            {st.count === 1 ? 'Cupcake' : 'Cupcakes'}
-                          </span>
-                        </div>
-                        <div style={{ fontWeight: 600, fontSize: '0.95rem', color: '#3D271D', marginTop: '4px' }}>
-                          {st.name}
-                        </div>
-                        <div style={{ fontSize: '0.78rem', color: '#6B6162', marginTop: '4px' }}>
-                          {st.desc}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* STEP 2: CUPCAKE DESIGN */}
-              {currentStep === 2 && (
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-                    <h3 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.6rem', color: '#561D2B' }}>
-                      2. Design Cupcake #{selectedCupcakeIndex + 1}
-                    </h3>
-                    <label style={{ fontSize: '0.78rem', color: '#6B6162', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-                      <input
-                        type="checkbox"
-                        checked={allSame}
-                        onChange={(e) => setAllSame(e.target.checked)}
-                      />
-                      <span>Apply to all on stand</span>
-                    </label>
-                  </div>
-
-                  {/* Featured Hand-Painted Watercolour Style Preset */}
-                  <div
-                    style={{
-                      background: '#FAF5EE',
-                      border: '1px solid #DFD5C6',
-                      borderRadius: '16px',
-                      padding: '12px 16px',
-                      marginBottom: '20px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '14px',
-                    }}
-                  >
-                    <img
-                      src="/assets/studio/ref-cupcake.png"
-                      alt="Watercolour Cherry Cupcake"
-                      style={{ width: '48px', height: '58px', objectFit: 'contain' }}
-                    />
+            {/* RIGHT: Controls */}
+            <div className="atelier-controls-card">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={currentStep}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  {/* STEP 1: QUANTITY & PACKAGING */}
+                  {currentStep === 1 && (
                     <div>
-                      <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#561D2B' }}>
-                        Artisanal Hand-Painted Watercolour Style
+                      <h2 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.55rem', color: '#561D2B', fontWeight: 400 }}>
+                        1. Assortment Quantity & Presentation
+                      </h2>
+                      <p style={{ fontSize: '0.86rem', color: '#655A5B', marginBottom: '18px' }}>
+                        Choose your porcelain stand capacity and protective display finish.
+                      </p>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(185px, 1fr))', gap: '12px', marginBottom: '22px' }}>
+                        {CUPCAKE_CONFIG.standSizes.map((st) => (
+                          <button
+                            key={st.count}
+                            type="button"
+                            onClick={() => {
+                              setBoxSize(st.count);
+                              if (selectedCupcakeIndex >= st.count) setSelectedCupcakeIndex(0);
+                            }}
+                            style={{
+                              textAlign: 'left',
+                              background: boxSize === st.count ? '#FAF4EB' : '#FFFFFF',
+                              border: boxSize === st.count ? '1.5px solid #561D2B' : '1px solid #E8DFD5',
+                              borderRadius: '14px',
+                              padding: '16px',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
+                              <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
+                                <span style={{ fontSize: '1.8rem', fontFamily: 'DM Serif Display, serif', color: '#561D2B' }}>
+                                  {st.count}
+                                </span>
+                                <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#B8596E', textTransform: 'uppercase' }}>
+                                  {st.count === 1 ? 'Cupcake' : 'Cupcakes'}
+                                </span>
+                              </div>
+                              <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#8A5260' }}>
+                                +{formatPrice(st.standFee)}
+                              </span>
+                            </div>
+                            <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#241C1B', marginTop: '4px' }}>{st.name}</div>
+                            <div style={{ fontSize: '0.74rem', color: '#655A5B', marginTop: '3px' }}>{st.desc}</div>
+                          </button>
+                        ))}
                       </div>
-                      <div style={{ fontSize: '0.75rem', color: '#6B6162' }}>
-                        Soft pigment washes, visible paper grain, and glossy ripe cherries.
+
+                      <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#241C1B', display: 'block', marginBottom: '8px' }}>
+                        Presentation Packaging
+                      </label>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))', gap: '10px' }}>
+                        {CUPCAKE_CONFIG.packagingOptions.map((pk) => (
+                          <button
+                            key={pk.id}
+                            type="button"
+                            onClick={() => setPackagingId(pk.id)}
+                            style={{
+                              textAlign: 'left',
+                              padding: '12px',
+                              borderRadius: '12px',
+                              background: packagingId === pk.id ? '#FAF4EB' : '#FFFFFF',
+                              border: packagingId === pk.id ? '1.5px solid #561D2B' : '1px solid #E8DFD5',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, fontSize: '0.84rem', color: '#241C1B' }}>
+                              <span>{pk.name}</span>
+                              <span>{pk.price ? `+${formatPrice(pk.price)}` : 'Included'}</span>
+                            </div>
+                            <div style={{ fontSize: '0.72rem', color: '#655A5B', marginTop: '3px' }}>{pk.desc}</div>
+                          </button>
+                        ))}
                       </div>
                     </div>
-                  </div>
+                  )}
 
-                  {/* Frosting Swirl Selection */}
-                  <div style={{ marginBottom: '20px' }}>
-                    <label style={{ fontSize: '0.85rem', fontWeight: 700, color: '#3D271D', display: 'block', marginBottom: '8px' }}>
-                      Frosting Flavour & Colour
-                    </label>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '8px' }}>
-                      {CREAMS_CONFIG.map((c) => (
-                        <div
-                          key={c.id}
-                          onClick={() => updateActiveCupcake('frostingId', c.id)}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '8px',
-                            padding: '8px 10px',
-                            borderRadius: '10px',
-                            background: activeCupcake.frostingId === c.id ? '#FAF4EB' : '#FFFFFF',
-                            border: activeCupcake.frostingId === c.id ? '2px solid #561D2B' : '1px solid #EADBCC',
-                            cursor: 'pointer',
-                            fontSize: '0.8rem',
-                          }}
-                        >
-                          <div style={{ width: '18px', height: '18px', borderRadius: '50%', background: c.color, border: '1px solid #D8CDBC' }} />
-                          <span>{c.name}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Sponge Selection */}
-                  <div style={{ marginBottom: '20px' }}>
-                    <label style={{ fontSize: '0.85rem', fontWeight: 700, color: '#3D271D', display: 'block', marginBottom: '8px' }}>
-                      Baked Sponge
-                    </label>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: '8px' }}>
-                      {SPONGES_CONFIG.slice(0, 4).map((s) => (
-                        <div
-                          key={s.id}
-                          onClick={() => updateActiveCupcake('spongeId', s.id)}
-                          style={{
-                            padding: '8px 10px',
-                            borderRadius: '10px',
-                            background: activeCupcake.spongeId === s.id ? '#FAF4EB' : '#FFFFFF',
-                            border: activeCupcake.spongeId === s.id ? '2px solid #561D2B' : '1px solid #EADBCC',
-                            cursor: 'pointer',
-                            fontSize: '0.8rem',
-                            textAlign: 'center',
-                          }}
-                        >
-                          {s.name}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Topping Selection */}
-                  <div style={{ marginBottom: '20px' }}>
-                    <label style={{ fontSize: '0.85rem', fontWeight: 700, color: '#3D271D', display: 'block', marginBottom: '8px' }}>
-                      Crown Topping
-                    </label>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: '8px' }}>
-                      {TOPPINGS_CONFIG.slice(0, 8).map((t) => (
-                        <button
-                          key={t.id}
-                          type="button"
-                          onClick={() => updateActiveCupcake('toppingId', t.id)}
-                          style={{
-                            padding: '8px',
-                            borderRadius: '10px',
-                            background: activeCupcake.toppingId === t.id ? '#FAF0F2' : '#FFFFFF',
-                            border: activeCupcake.toppingId === t.id ? '2px solid #561D2B' : '1px solid #E8DFD5',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '6px',
-                            fontSize: '0.78rem',
-                            fontWeight: 600,
-                            color: activeCupcake.toppingId === t.id ? '#561D2B' : '#333',
-                          }}
-                        >
-                          <span>{t.emoji}</span>
-                          <span>{t.name}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* STEP 3: PRESENTATION STAND & ACCENTS (NO BOXES) */}
-              {currentStep === 3 && (
-                <div>
-                  <h3 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.6rem', color: '#561D2B' }}>
-                    3. Presentation Stand & Accents
-                  </h3>
-                  <p style={{ fontSize: '0.88rem', color: '#6B6162', marginBottom: '20px' }}>
-                    Frame your tiered stand with silk ribbons, edible flower petals, fairy lights, and custom topper. (No boxes)
-                  </p>
-
-                  {/* Stand Style */}
-                  <div style={{ marginBottom: '20px' }}>
-                    <label style={{ fontSize: '0.85rem', fontWeight: 700, color: '#3D271D', display: 'block', marginBottom: '8px' }}>
-                      Presentation Stand Style
-                    </label>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '10px' }}>
-                      {HAMPER_CONFIG.styles.map((s) => (
-                        <div
-                          key={s.id}
-                          onClick={() => setHamperConfig(prev => ({ ...prev, styleId: s.id }))}
-                          style={{
-                            padding: '12px',
-                            borderRadius: '12px',
-                            background: hamperConfig.styleId === s.id ? '#FAF4EB' : '#FFFFFF',
-                            border: hamperConfig.styleId === s.id ? '2px solid #561D2B' : '1px solid #EADBCC',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#3D271D' }}>{s.name}</div>
-                          <div style={{ fontSize: '0.72rem', color: '#6B6162', marginTop: '4px' }}>{s.desc}</div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Stand Finish */}
-                  <div style={{ marginBottom: '20px' }}>
-                    <label style={{ fontSize: '0.85rem', fontWeight: 700, color: '#3D271D', display: 'block', marginBottom: '8px' }}>
-                      Stand Finish & Tone
-                    </label>
-                    <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                      {HAMPER_CONFIG.standColors.map((b) => (
-                        <div
-                          key={b.id}
-                          onClick={() => setHamperConfig(prev => ({ ...prev, standColor: b.color, boxColor: b.color }))}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '8px',
-                            padding: '6px 14px',
-                            borderRadius: '20px',
-                            background: (hamperConfig.standColor === b.color || hamperConfig.boxColor === b.color) ? '#FAF4EB' : '#FFFFFF',
-                            border: (hamperConfig.standColor === b.color || hamperConfig.boxColor === b.color) ? '2px solid #561D2B' : '1px solid #DFD5C6',
-                            cursor: 'pointer',
-                            fontSize: '0.8rem',
-                          }}
-                        >
-                          <div style={{ width: '16px', height: '16px', borderRadius: '50%', background: b.color, border: '1px solid rgba(0,0,0,0.1)' }} />
-                          <span>{b.name}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div style={{ marginBottom: '20px' }}>
-                    <label style={{ fontSize: '0.85rem', fontWeight: 700, color: '#3D271D', display: 'block', marginBottom: '8px' }}>
-                      Topper Message / Gift Tag
-                    </label>
-                    <input
-                      type="text"
-                      value={hamperConfig.topperText}
-                      onChange={(e) => setHamperConfig(prev => ({ ...prev, topperText: e.target.value }))}
-                      placeholder="e.g. Sweet Surprise! ✨"
-                      style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #DFD5C6', fontSize: '0.9rem' }}
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* STEP 5: FINAL PREVIEW & SHARE */}
-              {currentStep === 5 && (
-                <div>
-                  <h3 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.6rem', color: '#561D2B' }}>
-                    5. Preview & Generate Shareable Link
-                  </h3>
-                  <p style={{ fontSize: '0.88rem', color: '#6B6162', marginBottom: '20px' }}>
-                    Your artisanal cupcake gift box and sweet letter are ready to share.
-                  </p>
-
-                  <div style={{ background: '#FAF7F2', borderRadius: '16px', padding: '16px', marginBottom: '20px', border: '1px solid #EADBCC' }}>
-                    <h4 style={{ fontSize: '0.9rem', fontWeight: 700, color: '#561D2B', marginBottom: '10px' }}>
-                      Optional Gifting Settings
-                    </h4>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-                      <div>
-                        <label style={{ fontSize: '0.75rem', fontWeight: 600, color: '#6B6162', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                          <Lock size={12} /> Secret Passcode
+                  {/* STEP 2: INDIVIDUAL CUPCAKE DESIGN */}
+                  {currentStep === 2 && (
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+                        <h2 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.55rem', color: '#561D2B', fontWeight: 400 }}>
+                          2. Customise Cupcake #{selectedCupcakeIndex + 1}
+                        </h2>
+                        <label style={{ fontSize: '0.78rem', color: '#655A5B', display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                          <input
+                            type="checkbox"
+                            checked={allSame}
+                            onChange={(e) => setAllSame(e.target.checked)}
+                          />
+                          <span>Apply changes to all {boxSize}</span>
                         </label>
-                        <input
-                          type="password"
-                          placeholder="e.g. 1234 (optional)"
-                          value={passcode}
-                          onChange={(e) => setPasscode(e.target.value)}
-                          style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid #DFD5C6', marginTop: '4px', fontSize: '0.85rem' }}
-                        />
                       </div>
-                      <div>
-                        <label style={{ fontSize: '0.75rem', fontWeight: 600, color: '#6B6162', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                          <Calendar size={12} /> Scheduled Reveal Date
+
+                      {/* Quick Cupcake Index Pills */}
+                      {boxSize > 1 && (
+                        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '16px' }}>
+                          {Array.from({ length: boxSize }, (_, i) => (
+                            <button
+                              key={i}
+                              type="button"
+                              onClick={() => setSelectedCupcakeIndex(i)}
+                              style={{
+                                width: '32px',
+                                height: '32px',
+                                borderRadius: '50%',
+                                border: selectedCupcakeIndex === i ? '1.5px solid #561D2B' : '1px solid #DFD5C6',
+                                background: selectedCupcakeIndex === i ? '#561D2B' : '#FFFFFF',
+                                color: selectedCupcakeIndex === i ? '#FAF7F0' : '#561D2B',
+                                fontSize: '0.76rem',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {i + 1}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Piping Style */}
+                      <div style={{ marginBottom: '18px' }}>
+                        <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#241C1B', display: 'block', marginBottom: '8px' }}>
+                          Piping Technique
                         </label>
-                        <input
-                          type="datetime-local"
-                          value={revealAt}
-                          onChange={(e) => setRevealAt(e.target.value)}
-                          style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid #DFD5C6', marginTop: '4px', fontSize: '0.85rem' }}
-                        />
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '8px' }}>
+                          {CUPCAKE_CONFIG.pipingStyles.map((ps) => (
+                            <button
+                              key={ps.id}
+                              type="button"
+                              onClick={() => updateActiveCupcake('pipingStyle', ps.id)}
+                              style={{
+                                textAlign: 'left',
+                                padding: '9px 11px',
+                                borderRadius: '10px',
+                                background: activeCupcake.pipingStyle === ps.id ? '#FAF4EB' : '#FFFFFF',
+                                border: activeCupcake.pipingStyle === ps.id ? '1.5px solid #561D2B' : '1px solid #E8DFD5',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#241C1B' }}>{ps.name}</div>
+                              <div style={{ fontSize: '0.68rem', color: '#756A69' }}>{ps.desc}</div>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Frosting Flavour & Custom Tint */}
+                      <div style={{ marginBottom: '18px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                          <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#241C1B' }}>
+                            Frosting Cream & Colour
+                          </label>
+                          <label style={{ fontSize: '0.74rem', color: '#655A5B', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                            <span>Custom tint</span>
+                            <input
+                              type="color"
+                              value={activeCupcake.frostingColor || '#FAD2E1'}
+                              onChange={(e) => updateActiveCupcake('frostingColor', e.target.value)}
+                              style={{ width: '24px', height: '24px', border: 'none', padding: 0, cursor: 'pointer', background: 'transparent' }}
+                            />
+                          </label>
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '8px' }}>
+                          {CREAMS_CONFIG.map((c) => (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onClick={() => {
+                                setCupcakes((prev) => {
+                                  const apply = (item) => ({ ...item, frostingId: c.id, frostingColor: '' });
+                                  if (allSame) return prev.map(apply);
+                                  const copy = [...prev];
+                                  copy[selectedCupcakeIndex] = apply(copy[selectedCupcakeIndex]);
+                                  return copy;
+                                });
+                              }}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '8px',
+                                padding: '8px 10px',
+                                borderRadius: '10px',
+                                background: activeCupcake.frostingId === c.id && !activeCupcake.frostingColor ? '#FAF4EB' : '#FFFFFF',
+                                border: activeCupcake.frostingId === c.id && !activeCupcake.frostingColor ? '1.5px solid #561D2B' : '1px solid #EADBCC',
+                                cursor: 'pointer',
+                                fontSize: '0.76rem',
+                                fontWeight: 600,
+                                textAlign: 'left',
+                              }}
+                            >
+                              <span style={{ width: '16px', height: '16px', borderRadius: '50%', background: c.color, border: `1px solid ${c.border}`, flexShrink: 0 }} />
+                              <span>{c.name}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Baked Sponge & Liner */}
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '18px' }}>
+                        <div>
+                          <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#241C1B', display: 'block', marginBottom: '6px' }}>
+                            Sponge Flavour
+                          </label>
+                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                            {SPONGES_CONFIG.slice(0, 6).map((s) => (
+                              <button
+                                key={s.id}
+                                type="button"
+                                onClick={() => updateActiveCupcake('spongeId', s.id)}
+                                style={{
+                                  padding: '7px 8px',
+                                  borderRadius: '8px',
+                                  background: activeCupcake.spongeId === s.id ? '#FAF4EB' : '#FFFFFF',
+                                  border: activeCupcake.spongeId === s.id ? '1.5px solid #561D2B' : '1px solid #EADBCC',
+                                  cursor: 'pointer',
+                                  fontSize: '0.74rem',
+                                  fontWeight: 600,
+                                }}
+                              >
+                                {s.name}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div>
+                          <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#241C1B', display: 'block', marginBottom: '6px' }}>
+                            Fluted Liner Paper
+                          </label>
+                          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                            {CUPCAKE_CONFIG.linerColors.map((ln) => (
+                              <button
+                                key={ln.id}
+                                type="button"
+                                onClick={() => updateActiveCupcake('linerColor', ln.color)}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '5px',
+                                  padding: '5px 10px',
+                                  borderRadius: '9999px',
+                                  border: activeCupcake.linerColor === ln.color ? '1.5px solid #561D2B' : '1px solid #DFD5C6',
+                                  background: '#FFFFFF',
+                                  fontSize: '0.72rem',
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                <span style={{ width: '12px', height: '12px', borderRadius: '50%', background: ln.color, border: '1px solid rgba(0,0,0,0.2)' }} />
+                                <span>{ln.name}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Topping + Optional Floral Accent + Flag Message */}
+                      <div style={{ marginBottom: '18px' }}>
+                        <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#241C1B', display: 'block', marginBottom: '8px' }}>
+                          Crown Topping
+                        </label>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(145px, 1fr))', gap: '8px' }}>
+                          {TOPPINGS_CONFIG.slice(0, 8).map((t) => (
+                            <button
+                              key={t.id}
+                              type="button"
+                              onClick={() => updateActiveCupcake('toppingId', t.id)}
+                              style={{
+                                padding: '7px 9px',
+                                borderRadius: '10px',
+                                background: activeCupcake.toppingId === t.id ? '#FAF0F2' : '#FFFFFF',
+                                border: activeCupcake.toppingId === t.id ? '1.5px solid #561D2B' : '1px solid #E8DFD5',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '8px',
+                                fontSize: '0.75rem',
+                                fontWeight: 600,
+                                textAlign: 'left',
+                              }}
+                            >
+                              <ToppingVector id={t.id} scale={0.65} />
+                              <span>{t.name}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '14px' }}>
+                        <div>
+                          <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#241C1B', display: 'block', marginBottom: '6px' }}>
+                            Botanical Flower Garnish
+                          </label>
+                          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                            <button
+                              type="button"
+                              onClick={() => updateActiveCupcake('floralAccentId', '')}
+                              style={{
+                                padding: '5px 10px',
+                                borderRadius: '9999px',
+                                border: !activeCupcake.floralAccentId ? '1.5px solid #561D2B' : '1px solid #DFD5C6',
+                                background: '#FFFFFF',
+                                fontSize: '0.72rem',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              None
+                            </button>
+                            {FLOWERS_CONFIG.slice(0, 4).map((fl) => (
+                              <button
+                                key={fl.id}
+                                type="button"
+                                onClick={() => updateActiveCupcake('floralAccentId', fl.id)}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                  padding: '4px 9px',
+                                  borderRadius: '9999px',
+                                  border: activeCupcake.floralAccentId === fl.id ? '1.5px solid #561D2B' : '1px solid #DFD5C6',
+                                  background: '#FFFFFF',
+                                  fontSize: '0.72rem',
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                <FlowerVector id={fl.id} scale={0.28} withStem={false} />
+                                <span>{fl.name.split(' ').pop()}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div>
+                          <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#241C1B', display: 'block', marginBottom: '6px' }}>
+                            Topper Flag Message (optional)
+                          </label>
+                          <input
+                            type="text"
+                            maxLength={9}
+                            placeholder="e.g. Yay! or Love"
+                            value={activeCupcake.flagText || ''}
+                            onChange={(e) => updateActiveCupcake('flagText', e.target.value)}
+                            style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid #DFD5C6', fontSize: '0.84rem' }}
+                          />
+                        </div>
                       </div>
                     </div>
-                  </div>
+                  )}
 
-                  {savedGift ? (
-                    <div style={{ background: '#FAF5EE', borderRadius: '16px', border: '2px solid #96A896', padding: '24px', textAlign: 'center' }}>
-                      <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: '#96A896', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
-                        <Check size={24} />
+                  {/* STEP 3: PRESENTATION ACCENTS */}
+                  {currentStep === 3 && (
+                    <div>
+                      <h2 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.55rem', color: '#561D2B', fontWeight: 400 }}>
+                        3. Stand Styling & Topper Plaque
+                      </h2>
+                      <p style={{ fontSize: '0.86rem', color: '#655A5B', marginBottom: '18px' }}>
+                        Coordinate the porcelain finish and decorative accents for your tiered stand.
+                      </p>
+
+                      <div style={{ marginBottom: '18px' }}>
+                        <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#241C1B', display: 'block', marginBottom: '8px' }}>
+                          Porcelain Finish
+                        </label>
+                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                          {HAMPER_CONFIG.standColors.map((b) => (
+                            <button
+                              key={b.id}
+                              type="button"
+                              onClick={() => setHamperConfig((prev) => ({ ...prev, standColor: b.color }))}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '7px',
+                                padding: '6px 12px',
+                                borderRadius: '9999px',
+                                background: hamperConfig.standColor === b.color ? '#FAF4EB' : '#FFFFFF',
+                                border: hamperConfig.standColor === b.color ? '1.5px solid #561D2B' : '1px solid #DFD5C6',
+                                cursor: 'pointer',
+                                fontSize: '0.78rem',
+                              }}
+                            >
+                              <span style={{ width: '14px', height: '14px', borderRadius: '50%', background: b.color, border: '1px solid rgba(0,0,0,0.16)' }} />
+                              <span>{b.name}</span>
+                            </button>
+                          ))}
+                        </div>
                       </div>
-                      <h4 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.4rem', color: '#561D2B' }}>
-                        Your Cupcake Gift Link is Ready!
-                      </h4>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#FFFFFF', padding: '8px 12px', borderRadius: '12px', border: '1px solid #DFD5C6', margin: '18px 0' }}>
+                      <div>
+                        <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#241C1B', display: 'block', marginBottom: '8px' }}>
+                          Stand Topper Tag
+                        </label>
                         <input
                           type="text"
-                          readOnly
-                          value={shareUrl}
-                          style={{ flex: 1, border: 'none', outline: 'none', fontSize: '0.85rem', color: '#333' }}
+                          value={hamperConfig.topperText}
+                          onChange={(e) => setHamperConfig((prev) => ({ ...prev, topperText: e.target.value }))}
+                          style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #DFD5C6' }}
                         />
-                        <button
-                          type="button"
-                          onClick={copyToClipboard}
-                          style={{
-                            background: '#561D2B',
-                            color: '#FAF7F2',
-                            border: 'none',
-                            padding: '8px 14px',
-                            borderRadius: '8px',
-                            fontSize: '0.8rem',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                          }}
-                        >
-                          {copiedLink ? 'Copied!' : 'Copy'}
-                        </button>
-                      </div>
-
-                      <div style={{ margin: '20px 0' }}>
-                        <QrCodeSvg value={shareUrl} size={150} />
-                      </div>
-
-                      <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
-                        <button
-                          type="button"
-                          onClick={() => navigate(`/gift/${savedGift.public_slug}`)}
-                          style={{ background: '#561D2B', color: '#FAF7F2', border: 'none', padding: '10px 20px', borderRadius: '30px', fontSize: '0.88rem', fontWeight: 600, cursor: 'pointer' }}
-                        >
-                          Preview Recipient Experience 🧁
-                        </button>
                       </div>
                     </div>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={isSaving}
-                      onClick={handleSaveAndGenerate}
-                      style={{
-                        width: '100%',
-                        background: '#561D2B',
-                        color: '#FAF7F2',
-                        border: 'none',
-                        padding: '14px 24px',
-                        borderRadius: '50px',
-                        fontSize: '1rem',
-                        fontWeight: 700,
-                        cursor: isSaving ? 'wait' : 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '8px',
-                        boxShadow: '0 8px 25px rgba(86,29,43,0.25)',
-                      }}
-                    >
-                      <Sparkles size={18} />
-                      <span>{isSaving ? 'Assembling Cupcake Box...' : 'Save & Generate Gift Link'}</span>
-                    </button>
                   )}
-                </div>
-              )}
 
-              {/* Stepper Navigation Footer Buttons */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '32px', borderTop: '1px solid #F0E6D8', paddingTop: '20px' }}>
-                <button
-                  type="button"
-                  onClick={handlePrevStep}
-                  disabled={currentStep === 1}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    background: 'none',
-                    border: 'none',
-                    color: currentStep === 1 ? '#D6C8B8' : '#561D2B',
-                    fontWeight: 600,
-                    fontSize: '0.9rem',
-                    cursor: currentStep === 1 ? 'not-allowed' : 'pointer',
-                  }}
-                >
-                  <ArrowLeft size={16} /> Back
-                </button>
+                  {/* STEP 5: PREVIEW & SHARE */}
+                  {currentStep === 5 && (
+                    <div>
+                      <h2 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.55rem', color: '#561D2B', fontWeight: 400 }}>
+                        5. Final Preview & Gift Link
+                      </h2>
+                      <p style={{ fontSize: '0.86rem', color: '#655A5B', marginBottom: '18px' }}>
+                        Share your tiered cupcake assortment and personal letter.
+                      </p>
 
-                {currentStep < CUPCAKE_STEPS.length && (
-                  <button
-                    type="button"
-                    onClick={handleNextStep}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      background: '#561D2B',
-                      border: 'none',
-                      color: '#FAF7F2',
-                      padding: '10px 22px',
-                      borderRadius: '50px',
-                      fontWeight: 700,
-                      fontSize: '0.9rem',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <span>Next: {CUPCAKE_STEPS[currentStep]?.name}</span>
-                    <ArrowRight size={16} />
-                  </button>
-                )}
-              </div>
+                      <ShareGiftPanel
+                        passcode={passcode}
+                        onPasscodeChange={setPasscode}
+                        revealAt={revealAt}
+                        onRevealAtChange={setRevealAt}
+                        savedGift={savedGift}
+                        isEditing={Boolean(editGiftId)}
+                        isSaving={isSaving}
+                        saveError={saveError}
+                        isLocalOnly={isLocalOnly}
+                        onSave={handleSaveAndGenerate}
+                        onNavigateGift={() => navigate(`/gift/${savedGift.public_slug}`)}
+                        onNavigateDashboard={() => navigate('/my-creations')}
+                        pricing={pricing}
+                        saveButtonLabel="Save & Generate Cupcake Link"
+                      />
+                    </div>
+                  )}
+                </motion.div>
+              </AnimatePresence>
+
+              <StudioStepFooter
+                currentStep={currentStep}
+                totalSteps={CUPCAKE_STEPS.length}
+                nextStepName={CUPCAKE_STEPS[currentStep]?.name}
+                onPrev={() => setCurrentStep((s) => Math.max(1, s - 1))}
+                onNext={() => setCurrentStep((s) => Math.min(CUPCAKE_STEPS.length, s + 1))}
+              />
             </div>
           </div>
         )}

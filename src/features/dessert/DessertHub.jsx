@@ -1,153 +1,154 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import { useNavigate } from '../../lib/router';
-import { Sparkles, ArrowRight, Heart } from 'lucide-react';
+import { LayeredCakeScene, CupcakeIllustration } from '../../components/studio/dessertAssets';
+import { ArrowRight } from 'lucide-react';
 
 export const DessertHub = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="dessert-hub-page" style={{ minHeight: '100vh', background: '#FAF7F2', padding: '60px 24px' }}>
-      <div style={{ maxWidth: '1000px', margin: '0 auto', textAlign: 'center' }}>
-        <span style={{ fontSize: '0.8rem', fontWeight: 700, textTransform: 'uppercase', color: '#B8596E', letterSpacing: '1.5px' }}>
-          Crumb Studio
+    <div className="dessert-hub-page" style={{ minHeight: '100vh', background: '#FAF7F0', padding: '56px 24px 80px' }}>
+      <div style={{ maxWidth: '1060px', margin: '0 auto', textAlign: 'center' }}>
+        <span style={{ fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', color: '#B8596E', letterSpacing: '0.12em' }}>
+          Crumb Studio • Digital Patisserie
         </span>
-        <h1 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '2.8rem', color: '#561D2B', marginTop: '6px' }}>
-          What would you love to bake?
+        <h1 style={{ fontFamily: 'DM Serif Display, Georgia, serif', fontSize: 'clamp(2.1rem, 4vw, 2.9rem)', color: '#561D2B', fontWeight: 400, marginTop: '6px' }}>
+          Choose Your Patisserie Canvas
         </h1>
-        <p style={{ fontSize: '1.05rem', color: '#6B6162', maxWidth: '580px', margin: '12px auto 48px', lineHeight: '1.6' }}>
-          Every dessert is an interactive work of art. Layer your favorite sponges, frostings, toppings, custom piped wishes, and present them on a luxury pedestal stand or tiered platter.
+        <p style={{ fontSize: '1.02rem', color: '#655A5B', maxWidth: '580px', margin: '12px auto 44px', lineHeight: 1.6 }}>
+          Craft bespoke celebration cakes or curated cupcake assortments with botanical floral garnishes, Swiss buttercreams, piped lettering, and illuminated candles.
         </p>
 
-        {/* The Two Main Dessert Selection Cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '32px' }}>
-          
-          {/* 1. Cake Studio Card */}
-          <div
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '28px' }}>
+          {/* Bespoke Cake Studio */}
+          <motion.div
+            whileHover={{ y: -5 }}
             onClick={() => navigate('/create/dessert/cake')}
-            className="dessert-choice-card"
             style={{
               background: '#FFFFFF',
-              borderRadius: '24px',
-              border: '1.5px solid rgba(184,89,110,0.18)',
-              padding: '40px 32px',
+              borderRadius: '20px',
+              border: '1px solid rgba(86, 29, 43, 0.16)',
+              padding: '36px 28px',
               textAlign: 'center',
               cursor: 'pointer',
-              boxShadow: '0 12px 35px rgba(86,29,43,0.06)',
-              transition: 'all 0.3s cubic-bezier(0.25, 1, 0.5, 1)',
+              boxShadow: '0 14px 36px rgba(86, 29, 43, 0.06)',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
             }}
           >
             <div>
-              <div
-                style={{
-                  width: '90px',
-                  height: '90px',
-                  borderRadius: '50%',
-                  background: '#FDF5F6',
-                  color: '#561D2B',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '2.5rem',
-                  margin: '0 auto 20px',
-                  boxShadow: '0 8px 20px rgba(184,89,110,0.15)',
-                }}
-              >
-                🎂
+              <div style={{ height: '210px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', marginBottom: '18px' }}>
+                <div style={{ transform: 'scale(0.5)', transformOrigin: 'center' }}>
+                  <LayeredCakeScene
+                    styleId="vintage"
+                    spongeId="red_velvet"
+                    creamId="strawberry_cream"
+                    toppings={['strawberries', 'macarons']}
+                    floralDecor={['rose', 'peony']}
+                    cakeMessage={{ text: 'Celebrate!', font: 'Caveat, cursive', color: '#561D2B', curved: true }}
+                    candleCount={2}
+                    candlesLit={true}
+                  />
+                </div>
               </div>
-              <h3 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.8rem', color: '#561D2B' }}>
-                Bespoke Cake Maker
-              </h3>
-              <p style={{ fontSize: '0.92rem', color: '#6B6162', lineHeight: '1.5', marginTop: '10px' }}>
-                Create round, heart-shaped, bento, or tiered cakes. Choose sponge crumb, frosting coats, 12 fresh toppings, pipe custom icing messages, and add interactive birthday candles.
+              <span style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#B8596E' }}>
+                Department 02
+              </span>
+              <h2 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.85rem', color: '#561D2B', fontWeight: 400, marginTop: '4px' }}>
+                Cake Studio
+              </h2>
+              <p style={{ fontSize: '0.9rem', color: '#655A5B', lineHeight: 1.55, marginTop: '10px' }}>
+                Choose round, heart, bento, Lambeth vintage, ganache drip, or two-tier cakes with sponge cutaway layers, botanical flowers, piped lettering, and candles.
               </p>
             </div>
 
-            <div style={{ marginTop: '28px' }}>
+            <div style={{ marginTop: '26px' }}>
               <span
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '8px',
                   background: '#561D2B',
-                  color: '#FAF7F2',
+                  color: '#FAF7F0',
                   padding: '12px 28px',
-                  borderRadius: '50px',
+                  borderRadius: '9999px',
                   fontWeight: 700,
-                  fontSize: '0.92rem',
+                  fontSize: '0.9rem',
                 }}
               >
-                <span>Design a Cake</span>
+                <span>Open Cake Studio</span>
                 <ArrowRight size={16} />
               </span>
             </div>
-          </div>
+          </motion.div>
 
-          {/* 2. Cupcake Studio Card */}
-          <div
+          {/* Tiered Cupcake Studio */}
+          <motion.div
+            whileHover={{ y: -5 }}
             onClick={() => navigate('/create/dessert/cupcake')}
-            className="dessert-choice-card"
             style={{
               background: '#FFFFFF',
-              borderRadius: '24px',
-              border: '1.5px solid rgba(184,89,110,0.18)',
-              padding: '40px 32px',
+              borderRadius: '20px',
+              border: '1px solid rgba(86, 29, 43, 0.16)',
+              padding: '36px 28px',
               textAlign: 'center',
               cursor: 'pointer',
-              boxShadow: '0 12px 35px rgba(86,29,43,0.06)',
-              transition: 'all 0.3s cubic-bezier(0.25, 1, 0.5, 1)',
+              boxShadow: '0 14px 36px rgba(86, 29, 43, 0.06)',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
             }}
           >
             <div>
-              <div
-                style={{
-                  width: '90px',
-                  height: '90px',
-                  borderRadius: '50%',
-                  background: '#FDF5F6',
-                  color: '#561D2B',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '2.5rem',
-                  margin: '0 auto 20px',
-                  boxShadow: '0 8px 20px rgba(184,89,110,0.15)',
-                }}
-              >
-                🧁
+              <div style={{ height: '210px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', marginBottom: '18px' }}>
+                <CupcakeIllustration
+                  cupcake={{ frostingId: 'strawberry_cream', pipingStyle: 'rosette', toppingId: 'cherries', linerColor: '#EBBEBF' }}
+                  index={0}
+                  scale={1.15}
+                />
+                <CupcakeIllustration
+                  cupcake={{ frostingId: 'pistachio_sage', pipingStyle: 'swirl', toppingId: 'edible_flowers', floralAccentId: 'rose', linerColor: '#F8F4EC' }}
+                  index={1}
+                  scale={1.32}
+                />
+                <CupcakeIllustration
+                  cupcake={{ frostingId: 'vanilla_buttercream', pipingStyle: 'star', toppingId: 'strawberries', linerColor: '#C4B3DB' }}
+                  index={2}
+                  scale={1.15}
+                />
               </div>
-              <h3 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.8rem', color: '#561D2B' }}>
-                Tiered Cupcake Stand
-              </h3>
-              <p style={{ fontSize: '0.92rem', color: '#6B6162', lineHeight: '1.5', marginTop: '10px' }}>
-                Bake a single treat on a pedestal or curate an artisanal tiered stand of 1, 3, 6, or 12 cupcakes. Customize swirl or rosette piping, liners, individual toppings, and sweet letter.
+              <span style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#B8596E' }}>
+                Department 03
+              </span>
+              <h2 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.85rem', color: '#561D2B', fontWeight: 400, marginTop: '4px' }}>
+                Cupcake Studio
+              </h2>
+              <p style={{ fontSize: '0.9rem', color: '#655A5B', lineHeight: 1.55, marginTop: '10px' }}>
+                Curate 1, 3, 6, or 12 artisanal cupcakes on porcelain stands. Customise every cupcake individually with frosting swirls, liners, toppings, flags, and botanical blooms.
               </p>
             </div>
 
-            <div style={{ marginTop: '28px' }}>
+            <div style={{ marginTop: '26px' }}>
               <span
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '8px',
                   background: '#561D2B',
-                  color: '#FAF7F2',
+                  color: '#FAF7F0',
                   padding: '12px 28px',
-                  borderRadius: '50px',
+                  borderRadius: '9999px',
                   fontWeight: 700,
-                  fontSize: '0.92rem',
+                  fontSize: '0.9rem',
                 }}
               >
-                <span>Design Cupcake Stand</span>
+                <span>Open Cupcake Studio</span>
                 <ArrowRight size={16} />
               </span>
             </div>
-          </div>
+          </motion.div>
         </div>
       </div>
     </div>

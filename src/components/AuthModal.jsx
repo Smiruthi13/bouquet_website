@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { X, Mail, Lock, User, Eye, EyeOff, Loader2, Sparkles, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { X, Mail, Lock, User, Eye, EyeOff, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { FlowerVector } from './studio/floralAssets';
 import { supabase } from '../supabaseClient';
 
 export const AuthModal = ({ isOpen, onClose, onAuthSuccess, initialMode = 'signin' }) => {
@@ -124,8 +125,8 @@ export const AuthModal = ({ isOpen, onClose, onAuthSuccess, initialMode = 'signi
 
         {/* Brand header */}
         <div style={{ textAlign: 'center', marginBottom: '28px' }}>
-          <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'var(--color-blush)', color: 'var(--color-burgundy)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.4rem', marginBottom: '12px' }}>
-            🌸
+          <div style={{ width: '52px', height: '52px', borderRadius: '50%', background: 'var(--color-blush)', color: 'var(--color-burgundy)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginBottom: '12px' }}>
+            <FlowerVector id="peony" scale={0.48} withStem={false} />
           </div>
           <span className="section-label" style={{ display: 'block', margin: '0 auto 6px' }}>
             {mode === 'signin' ? 'Studio Sign In' : 'Join Our Atelier'}
