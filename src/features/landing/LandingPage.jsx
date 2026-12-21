@@ -3,8 +3,7 @@ import { motion } from 'framer-motion';
 import { useNavigate } from '../../lib/router';
 import { OCCASIONS_CONFIG } from '../../config/occasions.config';
 import { FlowerVector, FoliageVector } from '../../components/studio/floralAssets';
-import { LayeredCakeScene, CupcakeIllustration } from '../../components/studio/dessertAssets';
-import { CuratedHamperBoxScene } from '../../components/studio/HamperScene';
+import { CupcakeIllustration } from '../../components/studio/dessertAssets';
 import { Sparkles, ArrowRight } from 'lucide-react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -402,7 +401,7 @@ export const LandingPage = () => {
               lineHeight: 1.6,
             }}
           >
-            Compose botanical watercolour bouquets, custom patisserie cakes, tiered cupcakes, and keepsake hampers — delivered with a memorable animated reveal.
+            Compose botanical watercolour bouquets and hand-piped tiered cupcakes — delivered with a memorable animated reveal.
           </p>
 
           <div style={{ display: 'flex', gap: '14px', justifyContent: 'center', flexWrap: 'wrap' }}>
@@ -436,7 +435,7 @@ export const LandingPage = () => {
               type="button"
               whileHover={{ y: -2 }}
               whileTap={{ scale: 0.98 }}
-              onClick={() => navigate('/create/hamper')}
+              onClick={() => navigate('/create/dessert/cupcake')}
               className="hero-cta-btn"
               style={{
                 background: '#FFFFFF',
@@ -453,7 +452,7 @@ export const LandingPage = () => {
                 minHeight: '48px',
               }}
             >
-              <span>Curate a Hamper</span>
+              <span>Craft Cupcakes</span>
               <ArrowRight size={17} />
             </motion.button>
           </div>
@@ -490,7 +489,7 @@ export const LandingPage = () => {
 
         <div style={{ maxWidth: '780px', margin: '0 auto', textAlign: 'center', position: 'relative', zIndex: 10 }}>
           <span style={{ fontSize: '0.76rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.16em', color: '#B8596E', display: 'block', marginBottom: '14px' }}>
-            Four Studios • One Atelier
+            Two Studios • One Atelier
           </span>
           <blockquote
             style={{
@@ -510,24 +509,24 @@ export const LandingPage = () => {
         </div>
       </section>
 
-      {/* 3. ALL FOUR UNIFIED STUDIOS */}
+      {/* 3. TWO UNIFIED STUDIOS */}
       <section
         ref={studioCardsRef}
-        style={{ maxWidth: '1240px', margin: '0 auto', padding: '96px 24px 72px' }}
+        style={{ maxWidth: '1040px', margin: '0 auto', padding: '96px 24px 72px' }}
       >
         <div style={{ textAlign: 'center', marginBottom: '48px' }}>
           <span style={{ fontSize: '0.76rem', fontWeight: 700, textTransform: 'uppercase', color: '#B8596E', letterSpacing: '0.14em' }}>
             Explore the Atelier
           </span>
           <h2 style={{ fontFamily: 'DM Serif Display, serif', fontSize: 'clamp(2rem, 3.8vw, 2.65rem)', color: '#3E121E', marginTop: '6px', fontWeight: 400 }}>
-            Four Dedicated Studios
+            Two Dedicated Studios
           </h2>
           <p style={{ color: '#655A5B', fontSize: '1rem', maxWidth: '540px', margin: '8px auto 0' }}>
             Every department shares one unified botanical palette and craftsmanship.
           </p>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '24px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '28px' }}>
           {[
             {
               dept: 'Studio 01',
@@ -545,56 +544,14 @@ export const LandingPage = () => {
             },
             {
               dept: 'Studio 02',
-              title: 'Cake Studio',
-              desc: 'Six silhouettes, sponge cutaway layers, cream fillings, 12 toppings, florals & piped lettering.',
-              cta: 'Open Cake Studio',
-              route: '/create/dessert/cake',
-              visual: (
-                <div style={{ height: '140px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                  <div style={{ transform: 'scale(0.36)', transformOrigin: 'center' }}>
-                    <LayeredCakeScene
-                      styleId="vintage"
-                      creamId="strawberry_cream"
-                      spongeId="red_velvet"
-                      toppings={['strawberries']}
-                      floralDecor={['rose']}
-                      candleCount={2}
-                      cakeMessage={{ text: '', curved: true }}
-                    />
-                  </div>
-                </div>
-              ),
-            },
-            {
-              dept: 'Studio 03',
               title: 'Cupcake Studio',
-              desc: 'Porcelain 1, 3, 6 or 12-cupcake stands with individually styled swirls, rosettes & flags.',
+              desc: 'Porcelain 1, 3, 6 or 12-cupcake stands with individually styled swirls, rosettes & draggable toppings.',
               cta: 'Open Cupcake Studio',
               route: '/create/dessert/cupcake',
               visual: (
                 <div style={{ height: '140px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}>
                   <CupcakeIllustration cupcake={{ frostingId: 'strawberry_cream', pipingStyle: 'rosette', toppingId: 'cherries' }} scale={0.85} />
                   <CupcakeIllustration cupcake={{ frostingId: 'pistachio_sage', pipingStyle: 'swirl', toppingId: 'edible_flowers', floralAccentId: 'rose' }} scale={0.96} />
-                </div>
-              ),
-            },
-            {
-              dept: 'Studio 04',
-              title: 'Hamper Studio',
-              desc: 'Bespoke keepsake chests, woven baskets & marble trays paired with blooms, bakes & treats.',
-              cta: 'Open Hamper Studio',
-              route: '/create/hamper',
-              visual: (
-                <div style={{ height: '140px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                  <div style={{ width: '160px', transform: 'scale(0.36)', transformOrigin: 'top center', marginTop: '-12px' }}>
-                    <CuratedHamperBoxScene
-                      boxStyleId="keepsake_chest"
-                      selectedFlowers={[{ id: 'rose', qty: 1 }, { id: 'peony', qty: 1 }]}
-                      includeCake={true}
-                      cupcakeCount={1}
-                      selectedTreats={['truffle_box']}
-                    />
-                  </div>
                 </div>
               ),
             },
@@ -662,10 +619,10 @@ export const LandingPage = () => {
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 230px), 1fr))', gap: '22px', marginTop: '44px' }}>
             {[
-              { num: '01', title: 'Compose', desc: 'Pick bespoke watercolour blooms, patisserie layers, or a keepsake hamper with live visual previews.' },
-              { num: '02', title: 'Personalise', desc: 'Style foliage, wrappings, piped icing calligraphy, and pen a wax-sealed handwritten letter.' },
+              { num: '01', title: 'Compose', desc: 'Pick bespoke watercolour blooms or hand-piped tiered cupcakes with live visual previews.' },
+              { num: '02', title: 'Personalise', desc: 'Style foliage, wrappings, custom toppings, and pen a wax-sealed handwritten letter.' },
               { num: '03', title: 'Generate Link', desc: 'Save persistently and receive an unguessable URL with optional passcode lock or scheduled reveal.' },
-              { num: '04', title: 'Delight', desc: 'Recipients unbox their gift anywhere in the world — watching stems bloom, blowing candles & unfolding your letter.' },
+              { num: '04', title: 'Delight', desc: 'Recipients unbox their gift anywhere in the world — watching stems bloom & unfolding your personal letter.' },
             ].map((step) => (
               <div
                 key={step.num}
@@ -745,7 +702,7 @@ export const LandingPage = () => {
             Send a little world of thoughtful gifts.
           </h2>
           <p style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: '1.25rem', color: '#F7D1DA', fontStyle: 'italic', margin: '0 auto 32px' }}>
-            Start composing in any of our four digital atelier studios.
+            Start composing in either of our two digital atelier studios.
           </p>
           <div style={{ display: 'flex', gap: '14px', justifyContent: 'center', flexWrap: 'wrap' }}>
             <button
@@ -766,7 +723,7 @@ export const LandingPage = () => {
             </button>
             <button
               type="button"
-              onClick={() => navigate('/create/dessert/cake')}
+              onClick={() => navigate('/create/dessert/cupcake')}
               style={{
                 background: 'transparent',
                 color: '#FAF7F0',
@@ -778,23 +735,7 @@ export const LandingPage = () => {
                 cursor: 'pointer',
               }}
             >
-              Cake Studio
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/create/hamper')}
-              style={{
-                background: 'transparent',
-                color: '#FAF7F0',
-                border: '1.5px solid rgba(250,247,240,0.45)',
-                padding: '14px 28px',
-                borderRadius: '9999px',
-                fontWeight: 700,
-                fontSize: '0.94rem',
-                cursor: 'pointer',
-              }}
-            >
-              Hamper Studio
+              Cupcake Studio
             </button>
           </div>
         </div>
@@ -811,9 +752,7 @@ export const LandingPage = () => {
           </div>
           <div style={{ display: 'flex', gap: '22px', fontSize: '0.86rem', flexWrap: 'wrap' }}>
             <span style={{ cursor: 'pointer', color: '#F7E4E6' }} onClick={() => navigate('/create/bouquet')}>Bouquet Studio</span>
-            <span style={{ cursor: 'pointer', color: '#F7E4E6' }} onClick={() => navigate('/create/dessert/cake')}>Cake Studio</span>
             <span style={{ cursor: 'pointer', color: '#F7E4E6' }} onClick={() => navigate('/create/dessert/cupcake')}>Cupcake Studio</span>
-            <span style={{ cursor: 'pointer', color: '#F7E4E6' }} onClick={() => navigate('/create/hamper')}>Hamper Studio</span>
             <span style={{ cursor: 'pointer', color: '#F7E4E6' }} onClick={() => navigate('/my-creations')}>My Creations</span>
           </div>
         </div>

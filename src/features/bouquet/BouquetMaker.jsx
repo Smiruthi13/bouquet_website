@@ -8,7 +8,6 @@ import { OCCASIONS_CONFIG } from '../../config/occasions.config';
 import { LayeredBouquetScene } from '../../components/studio/LayeredBouquetScene';
 import { FlowerVector, FoliageVector } from '../../components/studio/floralAssets';
 import { createGift, updateGift, getGiftById, saveDraft, getDraft } from '../../lib/giftsApi';
-import { calculateBouquetPricing, formatPrice } from '../../lib/pricing';
 import { useNavigate, useRouter } from '../../lib/router';
 import {
   StudioHeaderBar,
@@ -95,7 +94,6 @@ export const BouquetMaker = ({ currentUser }) => {
   const [isSaving, setIsSaving] = useState(false);
   const [savedGift, setSavedGift] = useState(null);
   const [saveError, setSaveError] = useState(null);
-  const [isLocalOnly, setIsLocalOnly] = useState(false);
   const [passcode, setPasscode] = useState('');
   const [revealAt, setRevealAt] = useState('');
   const [shakePrompt, setShakePrompt] = useState(false);
@@ -154,18 +152,6 @@ export const BouquetMaker = ({ currentUser }) => {
     [flowerCounts, flowerVariants]
   );
 
-  const pricing = useMemo(
-    () =>
-      calculateBouquetPricing({
-        flowers: flowersArray,
-        foliageId,
-        wrappingId,
-        ribbonId,
-        arrangementStyle,
-      }),
-    [flowersArray, foliageId, wrappingId, ribbonId, arrangementStyle]
-  );
-
   // Auto-save draft
   useEffect(() => {
     if (editGiftId) return;
@@ -186,7 +172,6 @@ export const BouquetMaker = ({ currentUser }) => {
       recipientName,
       senderName,
       occasion,
-      totalPrice: pricing.total,
     });
   }, [
     editGiftId,
@@ -204,7 +189,6 @@ export const BouquetMaker = ({ currentUser }) => {
     recipientName,
     senderName,
     occasion,
-    pricing.total,
   ]);
 
   const commitFlowerChange = (updater) => {
@@ -347,7 +331,6 @@ export const BouquetMaker = ({ currentUser }) => {
       recipientName,
       senderName,
       occasion,
-      totalPrice: pricing.total,
     };
 
     try {
@@ -373,12 +356,12 @@ export const BouquetMaker = ({ currentUser }) => {
 
       if (result?.success && result.gift) {
         setSavedGift(result.gift);
-        setIsLocalOnly(Boolean(result.localOnly));
-        if (result.error) setSaveError(result.error);
       } else {
+        setSavedGift(null);
         setSaveError(result?.error || 'Could not save this bouquet. Please try again.');
       }
     } catch (err) {
+      setSavedGift(null);
       setSaveError(err.message || 'Unexpected error saving bouquet.');
     } finally {
       setIsSaving(false);
@@ -395,7 +378,6 @@ export const BouquetMaker = ({ currentUser }) => {
         currentStep={currentStep}
         onSelectStep={setCurrentStep}
         canJumpToStep={(id) => id === 1 || totalStems >= 1}
-        pricing={pricing}
       />
 
       <div className="atelier-studio-container">
@@ -680,14 +662,9 @@ export const BouquetMaker = ({ currentUser }) => {
                                 />
                               </div>
                               <div style={{ minWidth: 0 }}>
-                                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '6px' }}>
-                                  <h3 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1rem', color: '#241C1B', fontWeight: 400, margin: 0 }}>
-                                    {flower.name}
-                                  </h3>
-                                  <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#8A5260', whiteSpace: 'nowrap' }}>
-                                    {formatPrice(flower.price)}
-                                  </span>
-                                </div>
+                                <h3 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1rem', color: '#241C1B', fontWeight: 400, margin: 0 }}>
+                                  {flower.name}
+                                </h3>
                                 <p style={{ fontSize: '0.71rem', color: '#756A69', lineHeight: 1.3, marginTop: '2px' }}>
                                   {flower.meaning}
                                 </p>
@@ -834,9 +811,8 @@ export const BouquetMaker = ({ currentUser }) => {
                               cursor: 'pointer',
                             }}
                           >
-                            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, fontSize: '0.86rem', color: '#241C1B' }}>
-                              <span>{st.name}</span>
-                              <span>{st.price ? `+${formatPrice(st.price)}` : 'Included'}</span>
+                            <div style={{ fontWeight: 700, fontSize: '0.86rem', color: '#241C1B' }}>
+                              {st.name}
                             </div>
                             <div style={{ fontSize: '0.73rem', color: '#655A5B', marginTop: '4px' }}>{st.desc}</div>
                           </button>
@@ -908,9 +884,6 @@ export const BouquetMaker = ({ currentUser }) => {
                               {fol.name}
                             </div>
                             <div style={{ fontSize: '0.7rem', color: '#655A5B', marginTop: '2px' }}>{fol.vibe}</div>
-                            <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#3E5740', marginTop: '2px' }}>
-                              +{formatPrice(fol.price)}
-                            </div>
                           </div>
                         </button>
                       ))}
@@ -943,24 +916,19 @@ export const BouquetMaker = ({ currentUser }) => {
                             cursor: 'pointer',
                           }}
                         >
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                              <div
-                                style={{
-                                  width: '28px',
-                                  height: '28px',
-                                  borderRadius: '8px',
-                                  background: `linear-gradient(135deg, ${wrap.frontColor} 55%, ${wrap.backColor} 55%)`,
-                                  border: `1.5px solid ${wrap.edgeColor}`,
-                                  flexShrink: 0,
-                                }}
-                              />
-                              <span style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1rem', color: '#241C1B' }}>
-                                {wrap.name}
-                              </span>
-                            </div>
-                            <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#8A5260' }}>
-                              {formatPrice(wrap.price)}
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            <div
+                              style={{
+                                width: '28px',
+                                height: '28px',
+                                borderRadius: '8px',
+                                background: `linear-gradient(135deg, ${wrap.frontColor} 55%, ${wrap.backColor} 55%)`,
+                                border: `1.5px solid ${wrap.edgeColor}`,
+                                flexShrink: 0,
+                              }}
+                            />
+                            <span style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1rem', color: '#241C1B' }}>
+                              {wrap.name}
                             </span>
                           </div>
                           <p style={{ fontSize: '0.72rem', color: '#655A5B', marginTop: '6px' }}>{wrap.vibe}</p>
@@ -1013,9 +981,6 @@ export const BouquetMaker = ({ currentUser }) => {
                               {rib.name}
                             </span>
                           </div>
-                          <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#8A5260' }}>
-                            {formatPrice(rib.price)}
-                          </span>
                         </button>
                       ))}
                     </div>
@@ -1189,11 +1154,9 @@ export const BouquetMaker = ({ currentUser }) => {
                       isEditing={Boolean(editGiftId)}
                       isSaving={isSaving}
                       saveError={saveError}
-                      isLocalOnly={isLocalOnly}
                       onSave={handleSaveAndGenerate}
                       onNavigateGift={() => navigate(`/gift/${savedGift.public_slug}`)}
                       onNavigateDashboard={() => navigate('/my-creations')}
-                      pricing={pricing}
                       saveButtonLabel="Save & Generate Bouquet Link"
                     />
                   </div>

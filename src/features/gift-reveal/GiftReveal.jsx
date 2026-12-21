@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getPublicGift, recordGiftOpen, submitGiftReaction } from '../../lib/giftsApi';
 import { LayeredBouquetScene } from '../../components/studio/LayeredBouquetScene';
-import { HamperScene, CuratedHamperBoxScene } from '../../components/studio/HamperScene';
+import { LayeredCupcakeScene } from '../../components/studio/dessertAssets';
 import { FlowerVector, RibbonBow } from '../../components/studio/floralAssets';
 import { LETTER_PAPERS_CONFIG, WAX_SEALS_CONFIG } from '../../config/letterPapers.config';
 import { useNavigate } from '../../lib/router';
@@ -22,7 +22,6 @@ import {
   ArrowRight,
   Download,
   WifiOff,
-  Wind,
 } from 'lucide-react';
 
 // Subtle floating 2D botanical petals overlay (GPU transform/opacity only)
@@ -69,7 +68,6 @@ export const GiftReveal = ({ slug }) => {
 
   // 0: Sealed Gift Parcel, 1: Ribbon Unwrapping & Seal Breaking, 2: Full Revealed Gift
   const [revealStage, setRevealStage] = useState(0);
-  const [candlesLit, setCandlesLit] = useState(true);
   const [isLetterOpen, setIsLetterOpen] = useState(false);
 
   const [selectedReaction, setSelectedReaction] = useState(null);
@@ -98,7 +96,7 @@ export const GiftReveal = ({ slug }) => {
         osc.start(ctx.currentTime + idx * 0.12);
         osc.stop(ctx.currentTime + idx * 0.12 + 1.25);
       });
-    } catch {}
+    } catch { }
   };
 
   const loadGift = async (enteredPasscode = null) => {
@@ -137,7 +135,7 @@ export const GiftReveal = ({ slug }) => {
         origin: { y: 0.6 },
         colors: ['#D64161', '#F39CB2', '#E9C46A', '#899F89', '#FAF7F0'],
       });
-    } catch {}
+    } catch { }
   };
 
   const handleOpenGift = () => {
@@ -147,15 +145,6 @@ export const GiftReveal = ({ slug }) => {
       setRevealStage(2);
       triggerConfetti();
     }, 850);
-  };
-
-  const handleBlowCandles = () => {
-    if (candlesLit) {
-      setCandlesLit(false);
-      triggerConfetti();
-    } else {
-      setCandlesLit(true);
-    }
   };
 
   const handleDownloadMemory = () => {
@@ -358,18 +347,18 @@ export const GiftReveal = ({ slug }) => {
       giftState === 'disabled'
         ? 'Gift Unavailable'
         : giftState === 'expired'
-        ? 'Gift Expired'
-        : giftState === 'invalid_link'
-        ? 'Invalid Link'
-        : 'Gift Not Found';
+          ? 'Gift Expired'
+          : giftState === 'invalid_link'
+            ? 'Invalid Link'
+            : 'Gift Not Found';
 
     const desc =
       giftData?.message ||
       (giftState === 'disabled'
         ? 'This gift has been disabled by its creator.'
         : giftState === 'expired'
-        ? 'This thoughtful gift link has expired.'
-        : 'This gift link could not be found in our atelier registry.');
+          ? 'This thoughtful gift link has expired.'
+          : 'This gift link could not be found in our atelier registry.');
 
     return (
       <div style={{ minHeight: '100vh', background: '#FAF7F0', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
@@ -407,7 +396,6 @@ export const GiftReveal = ({ slug }) => {
 
   const { gift_type, configuration = {}, sender_name, recipient_name } = giftData;
   const isBouquet = gift_type === 'bouquet';
-  const isHamper = gift_type === 'hamper' || configuration.dessertType === 'hamper';
 
   const activePaper = LETTER_PAPERS_CONFIG.find((p) => p.id === configuration.letter?.paperId) || LETTER_PAPERS_CONFIG[0];
   const activeSeal = WAX_SEALS_CONFIG.find((s) => s.id === configuration.letter?.waxSealId) || WAX_SEALS_CONFIG[0];
@@ -462,8 +450,8 @@ export const GiftReveal = ({ slug }) => {
               key="stage-0"
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.94 }}
-              transition={{ duration: 0.5 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={{ duration: 0.3 }}
               style={{ padding: '48px 16px' }}
             >
               <span style={{ fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', color: '#B8596E', letterSpacing: '0.14em' }}>
@@ -503,7 +491,7 @@ export const GiftReveal = ({ slug }) => {
                 }}
               >
                 <div style={{ position: 'absolute', top: '-26px', left: '50%', transform: 'translateX(-50%)', pointerEvents: 'none' }}>
-                  <RibbonBow ribbonId={configuration.ribbonId || configuration.hamper?.ribbonId || 'satin_blush'} scale={0.75} />
+                  <RibbonBow ribbonId={configuration.ribbonId || 'satin_blush'} scale={0.75} />
                 </div>
                 <div
                   style={{
@@ -561,13 +549,13 @@ export const GiftReveal = ({ slug }) => {
               key="stage-1"
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1.04 }}
-              exit={{ opacity: 0, scale: 1.12 }}
-              transition={{ duration: 0.5 }}
+              exit={{ opacity: 0, scale: 1.06 }}
+              transition={{ duration: 0.3 }}
               style={{ padding: '110px 20px' }}
             >
               <motion.div animate={{ rotate: [0, 12, -12, 0], scale: [1, 1.15, 1] }} transition={{ duration: 0.8 }}>
                 <div style={{ display: 'flex', justifyContent: 'center' }}>
-                  <RibbonBow ribbonId={configuration.ribbonId || configuration.hamper?.ribbonId || 'satin_blush'} scale={1.1} />
+                  <RibbonBow ribbonId={configuration.ribbonId || 'satin_blush'} scale={1.1} />
                 </div>
               </motion.div>
               <h2 style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: '1.9rem', fontStyle: 'italic', color: '#561D2B', marginTop: '16px', fontWeight: 500 }}>
@@ -582,7 +570,7 @@ export const GiftReveal = ({ slug }) => {
               key="stage-2"
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
+              transition={{ duration: 0.45 }}
             >
               <div style={{ marginBottom: '16px' }}>
                 <span style={{ fontSize: '0.76rem', fontWeight: 700, textTransform: 'uppercase', color: '#B8596E', letterSpacing: '0.14em' }}>
@@ -591,10 +579,6 @@ export const GiftReveal = ({ slug }) => {
                 <h1 style={{ fontFamily: 'DM Serif Display, serif', fontSize: 'clamp(1.9rem, 4vw, 2.5rem)', color: '#561D2B', marginTop: '4px', fontWeight: 400 }}>
                   {isBouquet
                     ? 'Your Blooming Botanical Bouquet'
-                    : isHamper
-                    ? 'Your Curated Atelier Hamper'
-                    : configuration.dessertType === 'cake'
-                    ? 'Your Celebration Cake'
                     : 'Your Tiered Cupcake Collection'}
                 </h1>
               </div>
@@ -614,49 +598,15 @@ export const GiftReveal = ({ slug }) => {
                     note={configuration.note}
                     scale={1}
                   />
-                ) : isHamper ? (
-                  <CuratedHamperBoxScene {...(configuration.hamper || {})} scale={1} />
                 ) : (
-                  <HamperScene
-                    hamperConfig={configuration.hamper || {}}
-                    dessertType={configuration.dessertType || 'cake'}
-                    cakeData={{
-                      ...(configuration.cake || {}),
-                      candlesLit,
-                      onBlowCandles: handleBlowCandles,
-                    }}
-                    cupcakeData={configuration.cupcakeBox || {}}
+                  <LayeredCupcakeScene
+                    boxSize={configuration.cupcakeBox?.boxSize || 6}
+                    packagingId={configuration.cupcakeBox?.packagingId || 'tiered_stand'}
+                    cupcakes={configuration.cupcakeBox?.cupcakes || []}
                     scale={1}
                   />
                 )}
               </div>
-
-              {/* Interactive Candle Blowout Button for Cake */}
-              {!isBouquet && !isHamper && configuration.dessertType === 'cake' && configuration.cake?.candleCount > 0 && (
-                <div style={{ margin: '12px 0 24px' }}>
-                  <button
-                    type="button"
-                    onClick={handleBlowCandles}
-                    style={{
-                      background: candlesLit ? '#FAF0E6' : '#ECF2EC',
-                      border: `1px solid ${candlesLit ? '#E29578' : '#899F89'}`,
-                      color: candlesLit ? '#8A1C24' : '#355338',
-                      padding: '10px 22px',
-                      borderRadius: '9999px',
-                      fontSize: '0.86rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      minHeight: '42px',
-                    }}
-                  >
-                    <Wind size={15} />
-                    <span>{candlesLit ? 'Make a Wish & Blow Out Candles' : 'Wish Granted — Relight Candles'}</span>
-                  </button>
-                </div>
-              )}
 
               {/* WAX-SEALED NOTE / LETTER WITH ANIMATED UNFOLD */}
               <div style={{ maxWidth: '580px', margin: '28px auto' }}>

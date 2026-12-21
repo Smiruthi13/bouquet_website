@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   Check,
   Copy,
@@ -8,13 +8,10 @@ import {
   Sparkles,
   ArrowLeft,
   ArrowRight,
-  ChevronDown,
-  ChevronUp,
   AlertTriangle,
   ExternalLink,
   Share2,
 } from 'lucide-react';
-import { formatPrice } from '../../lib/pricing';
 import { QrCodeSvg } from '../../lib/qrCode';
 
 export const AtelierBadge = ({ children, tone = 'rose' }) => {
@@ -22,8 +19,8 @@ export const AtelierBadge = ({ children, tone = 'rose' }) => {
     tone === 'sage'
       ? { bg: '#ECF2EC', border: '#BDD0BD', color: '#355338' }
       : tone === 'gold'
-      ? { bg: '#FBF5E6', border: '#E4CE9C', color: '#8A631D' }
-      : { bg: '#FDF5F6', border: 'rgba(184,89,110,0.28)', color: '#B8596E' };
+        ? { bg: '#FBF5E6', border: '#E4CE9C', color: '#8A631D' }
+        : { bg: '#FDF5F6', border: 'rgba(184,89,110,0.28)', color: '#B8596E' };
 
   return (
     <span
@@ -47,81 +44,6 @@ export const AtelierBadge = ({ children, tone = 'rose' }) => {
   );
 };
 
-export const PriceSummaryPill = ({ pricing }) => {
-  const [expanded, setExpanded] = useState(false);
-  if (!pricing) return null;
-
-  return (
-    <div style={{ position: 'relative' }}>
-      <button
-        type="button"
-        onClick={() => setExpanded((v) => !v)}
-        aria-expanded={expanded}
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '8px',
-          padding: '8px 14px',
-          borderRadius: '9999px',
-          background: '#FAF7F0',
-          border: '1px solid rgba(86, 29, 43, 0.2)',
-          color: '#561D2B',
-          fontSize: '0.84rem',
-          fontWeight: 700,
-          cursor: 'pointer',
-          minHeight: '40px',
-        }}
-      >
-        <span style={{ fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.06em', color: '#8A6D68', fontWeight: 600 }}>
-          Est.
-        </span>
-        <span data-testid="live-total-price">{formatPrice(pricing.total)}</span>
-        {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-      </button>
-
-      <AnimatePresence>
-        {expanded && (
-          <motion.div
-            initial={{ opacity: 0, y: 8, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 6, scale: 0.97 }}
-            transition={{ duration: 0.18 }}
-            style={{
-              position: 'absolute',
-              right: 0,
-              top: 'calc(100% + 8px)',
-              width: '280px',
-              background: '#FFFFFF',
-              borderRadius: '14px',
-              border: '1px solid rgba(86, 29, 43, 0.16)',
-              boxShadow: '0 18px 40px rgba(36, 28, 27, 0.12)',
-              padding: '14px 16px',
-              zIndex: 120,
-              textAlign: 'left',
-            }}
-          >
-            <div style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#B8596E', marginBottom: '10px' }}>
-              Atelier Breakdown
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '220px', overflowY: 'auto' }}>
-              {pricing.breakdown.map((line) => (
-                <div key={line.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: '#4B4142', gap: '12px' }}>
-                  <span>{line.label}</span>
-                  <span style={{ fontWeight: 600, color: '#241C1B', whiteSpace: 'nowrap' }}>{formatPrice(line.amount)}</span>
-                </div>
-              ))}
-            </div>
-            <div style={{ borderTop: '1px solid #EDE4D8', marginTop: '10px', paddingTop: '8px', display: 'flex', justifyContent: 'space-between', fontWeight: 700, fontSize: '0.92rem', color: '#561D2B' }}>
-              <span>Total</span>
-              <span>{formatPrice(pricing.total)}</span>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-};
-
 export const StudioHeaderBar = ({
   studioName,
   subtitle,
@@ -129,7 +51,6 @@ export const StudioHeaderBar = ({
   steps,
   currentStep,
   onSelectStep,
-  pricing,
   canJumpToStep = () => true,
 }) => {
   return (
@@ -193,6 +114,7 @@ export const StudioHeaderBar = ({
                 <button
                   key={step.id}
                   type="button"
+                  aria-label={`Step ${step.id}: ${step.name}`}
                   onClick={() => allowed && onSelectStep(step.id)}
                   disabled={!allowed}
                   style={{
@@ -235,8 +157,6 @@ export const StudioHeaderBar = ({
               );
             })}
           </div>
-
-          <PriceSummaryPill pricing={pricing} />
         </div>
       </div>
     </div>
@@ -324,11 +244,9 @@ export const ShareGiftPanel = ({
   isEditing,
   isSaving,
   saveError,
-  isLocalOnly,
   onSave,
   onNavigateGift,
   onNavigateDashboard,
-  pricing,
   saveButtonLabel = 'Save & Generate Gift Link',
 }) => {
   const [copied, setCopied] = useState(false);
@@ -369,35 +287,6 @@ export const ShareGiftPanel = ({
 
   return (
     <div>
-      {pricing && (
-        <div
-          style={{
-            background: '#FAF7F0',
-            borderRadius: '14px',
-            border: '1px solid #E8DCCD',
-            padding: '16px',
-            marginBottom: '18px',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#B8596E' }}>
-              Creation Summary
-            </span>
-            <span style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.35rem', color: '#561D2B' }}>
-              {formatPrice(pricing.total)}
-            </span>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            {pricing.breakdown.slice(0, 6).map((item) => (
-              <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: '#655A5B' }}>
-                <span>{item.label}</span>
-                <span>{formatPrice(item.amount)}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* Security & Scheduling Settings */}
       <div
         style={{
@@ -485,7 +374,7 @@ export const ShareGiftPanel = ({
           style={{
             background: '#FAF5EE',
             borderRadius: '16px',
-            border: `1.5px solid ${isLocalOnly ? '#C98F3B' : '#7C967E'}`,
+            border: '1.5px solid #7C967E',
             padding: '22px',
             textAlign: 'center',
           }}
@@ -495,7 +384,7 @@ export const ShareGiftPanel = ({
               width: '42px',
               height: '42px',
               borderRadius: '50%',
-              background: isLocalOnly ? '#C98F3B' : '#6D886E',
+              background: '#6D886E',
               color: '#FFFFFF',
               display: 'flex',
               alignItems: 'center',
@@ -503,21 +392,14 @@ export const ShareGiftPanel = ({
               margin: '0 auto 10px',
             }}
           >
-            {isLocalOnly ? <AlertTriangle size={20} /> : <Check size={20} />}
+            <Check size={20} />
           </div>
           <h4 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.35rem', color: '#561D2B', fontWeight: 400 }}>
             {isEditing ? 'Creation Updated' : 'Your Gift Link Is Ready'}
           </h4>
-          {isLocalOnly ? (
-            <p style={{ fontSize: '0.8rem', color: '#8A5A12', marginTop: '6px', lineHeight: 1.45 }}>
-              Saved to this browser only because the Supabase backend URL could not be reached. Update{' '}
-              <code>VITE_SUPABASE_URL</code> and apply the migration to share across devices.
-            </p>
-          ) : (
-            <p style={{ fontSize: '0.83rem', color: '#655A5B', marginTop: '4px' }}>
-              Saved persistently. Recipients can open this link in any browser or device without signing in.
-            </p>
-          )}
+          <p style={{ fontSize: '0.83rem', color: '#655A5B', marginTop: '4px' }}>
+            Saved persistently. Recipients can open this link in any browser or device without signing in.
+          </p>
 
           <div
             style={{

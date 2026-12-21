@@ -1,10 +1,10 @@
 -- ==============================================================================
--- PETAL & CRUMB — ADDITIVE MIGRATION: HAMPER SUPPORT & SECURE PUBLIC GIFT RPC
+-- PETAL & CRUMB — ADDITIVE MIGRATION: SECURE PUBLIC GIFT RPC (BOUQUET & DESSERT)
 -- ==============================================================================
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
--- 1. Allow 'hamper' alongside 'bouquet' and 'dessert' in gift_type check constraint
+-- Ensure gift_type supports bouquet & dessert (preserves existing constraint if rows exist)
 DO $$
 DECLARE
     v_constraint_name TEXT;
@@ -18,14 +18,15 @@ BEGIN
       AND con.contype = 'c'
       AND pg_get_constraintdef(con.oid) ILIKE '%gift_type%';
 
-    IF v_constraint_name IS NOT NULL THEN
+    IF v_constraint_name IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM public.gifts WHERE gift_type NOT IN ('bouquet', 'dessert')
+    ) THEN
         EXECUTE format('ALTER TABLE public.gifts DROP CONSTRAINT %I', v_constraint_name);
+        ALTER TABLE public.gifts
+            ADD CONSTRAINT gifts_gift_type_check
+            CHECK (gift_type IN ('bouquet', 'dessert'));
     END IF;
 END $$;
-
-ALTER TABLE public.gifts
-    ADD CONSTRAINT gifts_gift_type_check
-    CHECK (gift_type IN ('bouquet', 'dessert', 'hamper'));
 
 -- 2. Server-side cryptographically random URL-safe slug helper
 CREATE OR REPLACE FUNCTION public.generate_gift_slug(p_length INT DEFAULT 12)
@@ -69,7 +70,7 @@ DECLARE
     v_gift public.gifts%ROWTYPE;
     v_total_flowers INT;
 BEGIN
-    IF p_gift_type NOT IN ('bouquet', 'dessert', 'hamper') THEN
+    IF p_gift_type NOT IN ('bouquet', 'dessert') THEN
         RAISE EXCEPTION 'Invalid gift_type: %', p_gift_type;
     END IF;
 

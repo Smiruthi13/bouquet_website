@@ -1,23 +1,26 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { CUPCAKE_CONFIG, SPONGES_CONFIG, CREAMS_CONFIG, TOPPINGS_CONFIG } from '../../config/dessert.config';
 import { FLOWERS_CONFIG } from '../../config/flowers.config';
-import { HAMPER_CONFIG } from '../../config/hamper.config';
-import { LayeredCupcakeScene, ToppingVector } from '../../components/studio/dessertAssets';
+import {
+  LayeredCupcakeScene,
+  CupcakeIllustration,
+  ToppingVector,
+  normalizeCupcakeToppings,
+  clampCupcakeToppingNorm,
+} from '../../components/studio/dessertAssets';
 import { FlowerVector } from '../../components/studio/floralAssets';
-import { HamperScene } from '../../components/studio/HamperScene';
 import { SweetLetterStudio } from '../../components/studio/SweetLetterStudio';
 import { createGift, updateGift, getGiftById, saveDraft, getDraft } from '../../lib/giftsApi';
-import { calculateCupcakePricing, formatPrice } from '../../lib/pricing';
 import { useNavigate, useRouter } from '../../lib/router';
 import { StudioHeaderBar, StudioStepFooter, ShareGiftPanel } from '../../components/ui/AtelierUI';
+import { Plus, X, RotateCcw } from 'lucide-react';
 
 const CUPCAKE_STEPS = [
   { id: 1, name: 'Stand & Packaging' },
   { id: 2, name: 'Cupcake Design' },
-  { id: 3, name: 'Presentation Accents' },
-  { id: 4, name: 'Sweet Letter' },
-  { id: 5, name: 'Preview & Share' },
+  { id: 3, name: 'Sweet Letter' },
+  { id: 4, name: 'Preview & Share' },
 ];
 
 export const CupcakeMaker = ({ currentUser }) => {
@@ -35,16 +38,21 @@ export const CupcakeMaker = ({ currentUser }) => {
   const [boxSize, setBoxSize] = useState(() => initialDraft?.cupcakeBox?.boxSize || 6);
   const [packagingId, setPackagingId] = useState(() => initialDraft?.cupcakeBox?.packagingId || 'tiered_stand');
   const [selectedCupcakeIndex, setSelectedCupcakeIndex] = useState(0);
+  const [selectedToppingUid, setSelectedToppingUid] = useState(null);
 
   const [cupcakes, setCupcakes] = useState(() => {
     if (initialDraft?.cupcakeBox?.cupcakes) {
-      const padded = [...initialDraft.cupcakeBox.cupcakes];
+      const padded = initialDraft.cupcakeBox.cupcakes.map((c) => ({
+        ...c,
+        toppingItems: normalizeCupcakeToppings(c),
+      }));
       while (padded.length < 12) {
         padded.push({
           spongeId: 'vanilla',
           frostingId: 'vanilla_buttercream',
           pipingStyle: 'swirl',
           toppingId: 'sprinkles',
+          toppingItems: [{ uid: `pad-${padded.length}`, id: 'sprinkles', nx: 0, ny: -0.25 }],
           linerColor: '#F8F4EC',
           floralAccentId: '',
           flagText: '',
@@ -52,28 +60,22 @@ export const CupcakeMaker = ({ currentUser }) => {
       }
       return padded;
     }
-    return Array.from({ length: 12 }, (_, i) => ({
-      spongeId: 'vanilla',
-      frostingId: i % 2 === 0 ? 'strawberry_cream' : 'vanilla_buttercream',
-      pipingStyle: i % 2 === 0 ? 'rosette' : 'swirl',
-      toppingId: i === 0 ? 'cherries' : i === 1 ? 'strawberries' : 'sprinkles',
-      linerColor: i % 2 === 0 ? '#EBBEBF' : '#F8F4EC',
-      floralAccentId: i === 1 ? 'rose' : '',
-      flagText: '',
-    }));
+    return Array.from({ length: 12 }, (_, i) => {
+      const initTopping = i === 0 ? 'cherries' : i === 1 ? 'strawberries' : 'sprinkles';
+      return {
+        spongeId: 'vanilla',
+        frostingId: i % 2 === 0 ? 'strawberry_cream' : 'vanilla_buttercream',
+        pipingStyle: i % 2 === 0 ? 'rosette' : 'swirl',
+        toppingId: initTopping,
+        toppingItems: [{ uid: `init-${i}-${initTopping}`, id: initTopping, nx: 0, ny: -0.28 }],
+        linerColor: i % 2 === 0 ? '#EBBEBF' : '#F8F4EC',
+        floralAccentId: i === 1 ? 'rose' : '',
+        flagText: '',
+      };
+    });
   });
 
   const [allSame, setAllSame] = useState(false);
-
-  const [hamperConfig, setHamperConfig] = useState(
-    () =>
-      initialDraft?.hamper || {
-        styleId: 'tiered_stand',
-        standColor: '#F8F5EE',
-        topperText: 'Sweet Surprise',
-        decorations: ['silk_ribbon', 'floral_garnish'],
-      }
-  );
 
   const [letterData, setLetterData] = useState(
     () =>
@@ -93,7 +95,6 @@ export const CupcakeMaker = ({ currentUser }) => {
   const [isSaving, setIsSaving] = useState(false);
   const [savedGift, setSavedGift] = useState(null);
   const [saveError, setSaveError] = useState(null);
-  const [isLocalOnly, setIsLocalOnly] = useState(false);
   const [passcode, setPasscode] = useState('');
   const [revealAt, setRevealAt] = useState('');
   const [loadedEditId, setLoadedEditId] = useState(null);
@@ -108,13 +109,15 @@ export const CupcakeMaker = ({ currentUser }) => {
       if (box.boxSize) setBoxSize(box.boxSize);
       if (box.packagingId) setPackagingId(box.packagingId);
       if (Array.isArray(box.cupcakes) && box.cupcakes.length > 0) {
-        const padded = [...box.cupcakes];
+        const padded = box.cupcakes.map((c) => ({
+          ...c,
+          toppingItems: normalizeCupcakeToppings(c),
+        }));
         while (padded.length < 12) {
           padded.push({ ...padded[0] });
         }
         setCupcakes(padded);
       }
-      if (cfg.hamper) setHamperConfig(cfg.hamper);
       if (cfg.letter) setLetterData(cfg.letter);
       setLoadedEditId(editGiftId);
     });
@@ -124,11 +127,7 @@ export const CupcakeMaker = ({ currentUser }) => {
   }, [editGiftId, loadedEditId]);
 
   const activeCupcake = cupcakes[selectedCupcakeIndex] || cupcakes[0];
-
-  const pricing = useMemo(
-    () => calculateCupcakePricing({ boxSize, cupcakes, packagingId }),
-    [boxSize, cupcakes, packagingId]
-  );
+  const activeToppings = useMemo(() => normalizeCupcakeToppings(activeCupcake), [activeCupcake]);
 
   useEffect(() => {
     if (editGiftId) return;
@@ -139,11 +138,9 @@ export const CupcakeMaker = ({ currentUser }) => {
         packagingId,
         cupcakes: cupcakes.slice(0, boxSize),
       },
-      hamper: hamperConfig,
       letter: letterData,
-      totalPrice: pricing.total,
     });
-  }, [editGiftId, boxSize, packagingId, cupcakes, hamperConfig, letterData, pricing.total]);
+  }, [editGiftId, boxSize, packagingId, cupcakes, letterData]);
 
   const updateActiveCupcake = (field, value) => {
     setCupcakes((prev) => {
@@ -154,6 +151,42 @@ export const CupcakeMaker = ({ currentUser }) => {
       copy[selectedCupcakeIndex] = { ...copy[selectedCupcakeIndex], [field]: value };
       return copy;
     });
+  };
+
+  const updateActiveCupcakeToppings = (nextToppings) => {
+    setCupcakes((prev) => {
+      const apply = (c) => ({
+        ...c,
+        toppingItems: nextToppings,
+        toppingId: nextToppings[0]?.id || '',
+      });
+      if (allSame) return prev.map(apply);
+      const copy = [...prev];
+      copy[selectedCupcakeIndex] = apply(copy[selectedCupcakeIndex]);
+      return copy;
+    });
+  };
+
+  const handleAddCupcakeTopping = (topId) => {
+    if (activeToppings.length >= 4) return;
+    const offsets = [
+      { nx: 0, ny: -0.28 },
+      { nx: -0.42, ny: 0.12 },
+      { nx: 0.42, ny: 0.14 },
+      { nx: 0, ny: 0.35 },
+    ];
+    const spot = clampCupcakeToppingNorm(
+      offsets[activeToppings.length % offsets.length].nx,
+      offsets[activeToppings.length % offsets.length].ny
+    );
+    const uid = `cup-top-${topId}-${Date.now()}-${activeToppings.length}`;
+    setSelectedToppingUid(uid);
+    updateActiveCupcakeToppings([...activeToppings, { uid, id: topId, nx: spot.nx, ny: spot.ny }]);
+  };
+
+  const handleRemoveCupcakeTopping = (uid) => {
+    updateActiveCupcakeToppings(activeToppings.filter((t) => t.uid !== uid));
+    if (selectedToppingUid === uid) setSelectedToppingUid(null);
   };
 
   const handleSaveAndGenerate = async () => {
@@ -167,40 +200,39 @@ export const CupcakeMaker = ({ currentUser }) => {
         packagingId,
         cupcakes: cupcakes.slice(0, boxSize),
       },
-      hamper: hamperConfig,
       letter: letterData,
-      totalPrice: pricing.total,
     };
 
     try {
-      const result = editGiftId && currentUser
-        ? await updateGift(editGiftId, {
-            recipient_name: letterData.recipientName || 'Someone Special',
-            sender_name: letterData.senderName || '',
-            occasion: 'Celebration',
-            reveal_at: revealAt ? new Date(revealAt).toISOString() : null,
-            ...(passcode ? { passcode } : {}),
-            configuration,
-          })
-        : await createGift({
-            giftType: 'dessert',
-            recipientName: letterData.recipientName || 'Someone Special',
-            senderName: letterData.senderName || '',
-            occasion: 'Celebration',
-            isPublic: true,
-            revealAt: revealAt ? new Date(revealAt).toISOString() : null,
-            passcode: passcode || null,
-            configuration,
-          });
+      const result =
+        editGiftId && currentUser
+          ? await updateGift(editGiftId, {
+              recipient_name: letterData.recipientName || 'Someone Special',
+              sender_name: letterData.senderName || '',
+              occasion: 'Celebration',
+              reveal_at: revealAt ? new Date(revealAt).toISOString() : null,
+              ...(passcode ? { passcode } : {}),
+              configuration,
+            })
+          : await createGift({
+              giftType: 'dessert',
+              recipientName: letterData.recipientName || 'Someone Special',
+              senderName: letterData.senderName || '',
+              occasion: 'Celebration',
+              isPublic: true,
+              revealAt: revealAt ? new Date(revealAt).toISOString() : null,
+              passcode: passcode || null,
+              configuration,
+            });
 
       if (result?.success && result.gift) {
         setSavedGift(result.gift);
-        setIsLocalOnly(Boolean(result.localOnly));
-        if (result.error) setSaveError(result.error);
       } else {
+        setSavedGift(null);
         setSaveError(result?.error || 'Could not save this cupcake gift.');
       }
     } catch (err) {
+      setSavedGift(null);
       setSaveError(err.message || 'Unexpected error saving cupcake collection.');
     } finally {
       setIsSaving(false);
@@ -216,67 +248,50 @@ export const CupcakeMaker = ({ currentUser }) => {
         steps={CUPCAKE_STEPS}
         currentStep={currentStep}
         onSelectStep={setCurrentStep}
-        pricing={pricing}
       />
 
       <div className="atelier-studio-container">
-        {currentStep === 4 ? (
+        {currentStep === 3 ? (
           <div className="atelier-controls-card">
             <SweetLetterStudio letterData={letterData} onChange={setLetterData} />
             <StudioStepFooter
               currentStep={currentStep}
               totalSteps={CUPCAKE_STEPS.length}
               nextStepName={CUPCAKE_STEPS[currentStep]?.name}
-              onPrev={() => setCurrentStep(3)}
-              onNext={() => setCurrentStep(5)}
+              onPrev={() => setCurrentStep(2)}
+              onNext={() => setCurrentStep(4)}
             />
           </div>
         ) : (
           <div className="atelier-studio-grid">
-            {/* LEFT: Tiered Cupcake Stand Preview */}
+            {/* LEFT: Tiered Cupcake Stand Preview (normalized toppings scale identically across 1/3/6/12!) */}
             <div className="atelier-preview-card">
-              {currentStep === 3 ? (
-                <HamperScene
-                  hamperConfig={hamperConfig}
-                  dessertType="cupcake"
-                  cupcakeData={{ boxSize, packagingId, cupcakes }}
-                  scale={0.95}
-                />
-              ) : (
-                <>
-                  <LayeredCupcakeScene
-                    boxSize={boxSize}
-                    packagingId={packagingId}
-                    cupcakes={cupcakes}
-                    selectedIndex={selectedCupcakeIndex}
-                    onSelectCupcake={(idx) => setSelectedCupcakeIndex(idx)}
-                    scale={1}
-                  />
-                  <div style={{ fontSize: '0.78rem', color: '#655A5B', marginTop: '10px', textAlign: 'center' }}>
-                    Tap any cupcake on the stand to edit it individually (currently editing #{selectedCupcakeIndex + 1}).
-                  </div>
-                </>
-              )}
+              <LayeredCupcakeScene
+                boxSize={boxSize}
+                packagingId={packagingId}
+                cupcakes={cupcakes}
+                selectedIndex={selectedCupcakeIndex}
+                onSelectCupcake={(idx) => setSelectedCupcakeIndex(idx)}
+                scale={1}
+              />
             </div>
 
             {/* RIGHT: Controls */}
             <div className="atelier-controls-card">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={currentStep}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  {/* STEP 1: QUANTITY & PACKAGING */}
+              <motion.div
+                key={currentStep}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.16 }}
+              >
+                  {/* STEP 1: QUANTITY & PRESENTATION */}
                   {currentStep === 1 && (
                     <div>
                       <h2 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.55rem', color: '#561D2B', fontWeight: 400 }}>
                         1. Assortment Quantity & Presentation
                       </h2>
                       <p style={{ fontSize: '0.86rem', color: '#655A5B', marginBottom: '18px' }}>
-                        Choose your porcelain stand capacity and protective display finish.
+                        Choose your porcelain stand capacity and protective display finish. Every customised cupcake preserves its topping placement automatically across sizes.
                       </p>
 
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(185px, 1fr))', gap: '12px', marginBottom: '22px' }}>
@@ -297,17 +312,12 @@ export const CupcakeMaker = ({ currentUser }) => {
                               cursor: 'pointer',
                             }}
                           >
-                            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-                              <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
-                                <span style={{ fontSize: '1.8rem', fontFamily: 'DM Serif Display, serif', color: '#561D2B' }}>
-                                  {st.count}
-                                </span>
-                                <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#B8596E', textTransform: 'uppercase' }}>
-                                  {st.count === 1 ? 'Cupcake' : 'Cupcakes'}
-                                </span>
-                              </div>
-                              <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#8A5260' }}>
-                                +{formatPrice(st.standFee)}
+                            <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
+                              <span style={{ fontSize: '1.8rem', fontFamily: 'DM Serif Display, serif', color: '#561D2B' }}>
+                                {st.count}
+                              </span>
+                              <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#B8596E', textTransform: 'uppercase' }}>
+                                {st.count === 1 ? 'Cupcake' : 'Cupcakes'}
                               </span>
                             </div>
                             <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#241C1B', marginTop: '4px' }}>{st.name}</div>
@@ -317,7 +327,7 @@ export const CupcakeMaker = ({ currentUser }) => {
                       </div>
 
                       <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#241C1B', display: 'block', marginBottom: '8px' }}>
-                        Presentation Packaging
+                        Presentation Display
                       </label>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))', gap: '10px' }}>
                         {CUPCAKE_CONFIG.packagingOptions.map((pk) => (
@@ -334,10 +344,7 @@ export const CupcakeMaker = ({ currentUser }) => {
                               cursor: 'pointer',
                             }}
                           >
-                            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, fontSize: '0.84rem', color: '#241C1B' }}>
-                              <span>{pk.name}</span>
-                              <span>{pk.price ? `+${formatPrice(pk.price)}` : 'Included'}</span>
-                            </div>
+                            <div style={{ fontWeight: 700, fontSize: '0.84rem', color: '#241C1B' }}>{pk.name}</div>
                             <div style={{ fontSize: '0.72rem', color: '#655A5B', marginTop: '3px' }}>{pk.desc}</div>
                           </button>
                         ))}
@@ -345,7 +352,7 @@ export const CupcakeMaker = ({ currentUser }) => {
                     </div>
                   )}
 
-                  {/* STEP 2: INDIVIDUAL CUPCAKE DESIGN */}
+                  {/* STEP 2: INDIVIDUAL CUPCAKE DESIGN + INTERACTIVE TOPPING DRAGGER */}
                   {currentStep === 2 && (
                     <div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
@@ -387,6 +394,113 @@ export const CupcakeMaker = ({ currentUser }) => {
                           ))}
                         </div>
                       )}
+
+                      {/* Close-up Draggable Cupcake Topping Canvas (mouse & touch friendly) */}
+                      <div
+                        style={{
+                          background: '#FAF7F0',
+                          borderRadius: '14px',
+                          border: '1px solid #E8DCCD',
+                          padding: '14px 16px',
+                          marginBottom: '18px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '18px',
+                          flexWrap: 'wrap',
+                        }}
+                      >
+                        <div data-testid="interactive-frosting-stage" style={{ flexShrink: 0, margin: '0 auto' }}>
+                          <CupcakeIllustration
+                            cupcake={activeCupcake}
+                            index={selectedCupcakeIndex}
+                            scale={1.7}
+                            onChangeToppings={updateActiveCupcakeToppings}
+                            selectedToppingUid={selectedToppingUid}
+                            onSelectTopping={setSelectedToppingUid}
+                          />
+                        </div>
+                        <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <span style={{ fontSize: '0.76rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#B8596E' }}>
+                              Interactive Frosting Stage
+                            </span>
+                            {activeToppings.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateActiveCupcakeToppings(
+                                    activeToppings.map((t, i) => ({
+                                      ...t,
+                                      nx: i === 0 ? 0 : i % 2 === 1 ? -0.4 : 0.4,
+                                      ny: i === 0 ? -0.28 : 0.14,
+                                    }))
+                                  )
+                                }
+                                style={{
+                                  background: 'none',
+                                  border: 'none',
+                                  color: '#561D2B',
+                                  fontSize: '0.72rem',
+                                  fontWeight: 600,
+                                  cursor: 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                }}
+                              >
+                                <RotateCcw size={11} />
+                                <span>Reset</span>
+                              </button>
+                            )}
+                          </div>
+                          <p style={{ fontSize: '0.78rem', color: '#655A5B', margin: '4px 0 10px', lineHeight: 1.4 }}>
+                            Drag toppings inside the dashed buttercream perimeter on the preview, or remove individual toppings below.
+                          </p>
+                          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                            {activeToppings.length === 0 ? (
+                              <span style={{ fontSize: '0.74rem', color: '#8E8384' }}>No toppings placed yet.</span>
+                            ) : (
+                              activeToppings.map((item, idx) => {
+                                const cfg = TOPPINGS_CONFIG.find((c) => c.id === item.id);
+                                const isSel = selectedToppingUid === item.uid;
+                                return (
+                                  <div
+                                    key={item.uid}
+                                    style={{
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '5px',
+                                      padding: '4px 9px',
+                                      borderRadius: '9999px',
+                                      background: isSel ? '#561D2B' : '#FFFFFF',
+                                      color: isSel ? '#FAF7F0' : '#241C1B',
+                                      border: '1px solid #DFD5C6',
+                                      fontSize: '0.72rem',
+                                      fontWeight: 600,
+                                    }}
+                                  >
+                                    <button
+                                      type="button"
+                                      onClick={() => setSelectedToppingUid(item.uid)}
+                                      style={{ background: 'none', border: 'none', color: 'inherit', padding: 0, cursor: 'pointer', fontSize: 'inherit', fontWeight: 'inherit' }}
+                                    >
+                                      {cfg?.name || item.id} #{idx + 1}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      aria-label={`Remove ${cfg?.name || item.id} ${idx + 1}`}
+                                      onClick={() => handleRemoveCupcakeTopping(item.uid)}
+                                      style={{ background: 'none', border: 'none', color: isSel ? '#F7D1DA' : '#B8596E', padding: 0, cursor: 'pointer', display: 'inline-flex' }}
+                                    >
+                                      <X size={12} />
+                                    </button>
+                                  </div>
+                                );
+                              })
+                            )}
+                          </div>
+                        </div>
+                      </div>
 
                       {/* Piping Style */}
                       <div style={{ marginBottom: '18px' }}>
@@ -524,35 +638,42 @@ export const CupcakeMaker = ({ currentUser }) => {
                         </div>
                       </div>
 
-                      {/* Topping + Optional Floral Accent + Flag Message */}
+                      {/* Add Crown Toppings (up to 4 per cupcake) */}
                       <div style={{ marginBottom: '18px' }}>
                         <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#241C1B', display: 'block', marginBottom: '8px' }}>
-                          Crown Topping
+                          Add Frosting Toppings ({activeToppings.length} / 4)
                         </label>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(145px, 1fr))', gap: '8px' }}>
-                          {TOPPINGS_CONFIG.slice(0, 8).map((t) => (
-                            <button
-                              key={t.id}
-                              type="button"
-                              onClick={() => updateActiveCupcake('toppingId', t.id)}
-                              style={{
-                                padding: '7px 9px',
-                                borderRadius: '10px',
-                                background: activeCupcake.toppingId === t.id ? '#FAF0F2' : '#FFFFFF',
-                                border: activeCupcake.toppingId === t.id ? '1.5px solid #561D2B' : '1px solid #E8DFD5',
-                                cursor: 'pointer',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '8px',
-                                fontSize: '0.75rem',
-                                fontWeight: 600,
-                                textAlign: 'left',
-                              }}
-                            >
-                              <ToppingVector id={t.id} scale={0.65} />
-                              <span>{t.name}</span>
-                            </button>
-                          ))}
+                          {TOPPINGS_CONFIG.slice(0, 8).map((t) => {
+                            const hasIt = activeToppings.some((item) => item.id === t.id);
+                            return (
+                              <button
+                                key={t.id}
+                                type="button"
+                                onClick={() => handleAddCupcakeTopping(t.id)}
+                                style={{
+                                  padding: '7px 9px',
+                                  borderRadius: '10px',
+                                  background: hasIt ? '#FAF0F2' : '#FFFFFF',
+                                  border: hasIt ? '1.5px solid #561D2B' : '1px solid #E8DFD5',
+                                  cursor: 'pointer',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  gap: '6px',
+                                  fontSize: '0.75rem',
+                                  fontWeight: 600,
+                                  textAlign: 'left',
+                                }}
+                              >
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
+                                  <ToppingVector id={t.id} scale={0.65} />
+                                  <span>{t.name}</span>
+                                </span>
+                                <Plus size={13} color="#561D2B" />
+                              </button>
+                            );
+                          })}
                         </div>
                       </div>
 
@@ -617,64 +738,11 @@ export const CupcakeMaker = ({ currentUser }) => {
                     </div>
                   )}
 
-                  {/* STEP 3: PRESENTATION ACCENTS */}
-                  {currentStep === 3 && (
+                  {/* STEP 4: PREVIEW & SHARE */}
+                  {currentStep === 4 && (
                     <div>
                       <h2 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.55rem', color: '#561D2B', fontWeight: 400 }}>
-                        3. Stand Styling & Topper Plaque
-                      </h2>
-                      <p style={{ fontSize: '0.86rem', color: '#655A5B', marginBottom: '18px' }}>
-                        Coordinate the porcelain finish and decorative accents for your tiered stand.
-                      </p>
-
-                      <div style={{ marginBottom: '18px' }}>
-                        <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#241C1B', display: 'block', marginBottom: '8px' }}>
-                          Porcelain Finish
-                        </label>
-                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                          {HAMPER_CONFIG.standColors.map((b) => (
-                            <button
-                              key={b.id}
-                              type="button"
-                              onClick={() => setHamperConfig((prev) => ({ ...prev, standColor: b.color }))}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '7px',
-                                padding: '6px 12px',
-                                borderRadius: '9999px',
-                                background: hamperConfig.standColor === b.color ? '#FAF4EB' : '#FFFFFF',
-                                border: hamperConfig.standColor === b.color ? '1.5px solid #561D2B' : '1px solid #DFD5C6',
-                                cursor: 'pointer',
-                                fontSize: '0.78rem',
-                              }}
-                            >
-                              <span style={{ width: '14px', height: '14px', borderRadius: '50%', background: b.color, border: '1px solid rgba(0,0,0,0.16)' }} />
-                              <span>{b.name}</span>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div>
-                        <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#241C1B', display: 'block', marginBottom: '8px' }}>
-                          Stand Topper Tag
-                        </label>
-                        <input
-                          type="text"
-                          value={hamperConfig.topperText}
-                          onChange={(e) => setHamperConfig((prev) => ({ ...prev, topperText: e.target.value }))}
-                          style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #DFD5C6' }}
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  {/* STEP 5: PREVIEW & SHARE */}
-                  {currentStep === 5 && (
-                    <div>
-                      <h2 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.55rem', color: '#561D2B', fontWeight: 400 }}>
-                        5. Final Preview & Gift Link
+                        4. Final Preview & Gift Link
                       </h2>
                       <p style={{ fontSize: '0.86rem', color: '#655A5B', marginBottom: '18px' }}>
                         Share your tiered cupcake assortment and personal letter.
@@ -689,17 +757,14 @@ export const CupcakeMaker = ({ currentUser }) => {
                         isEditing={Boolean(editGiftId)}
                         isSaving={isSaving}
                         saveError={saveError}
-                        isLocalOnly={isLocalOnly}
                         onSave={handleSaveAndGenerate}
                         onNavigateGift={() => navigate(`/gift/${savedGift.public_slug}`)}
                         onNavigateDashboard={() => navigate('/my-creations')}
-                        pricing={pricing}
                         saveButtonLabel="Save & Generate Cupcake Link"
                       />
                     </div>
                   )}
                 </motion.div>
-              </AnimatePresence>
 
               <StudioStepFooter
                 currentStep={currentStep}

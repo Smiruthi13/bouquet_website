@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { listMyGifts, deleteGift, updateGift, createGift } from '../../lib/giftsApi';
 import { useNavigate } from '../../lib/router';
 import { QrCodeSvg } from '../../lib/qrCode';
-import { formatPrice } from '../../lib/pricing';
 import {
   Copy,
   ExternalLink,
@@ -23,7 +22,7 @@ export const MyCreations = ({ currentUser }) => {
   const [creations, setCreations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterType, setFilterType] = useState('all'); // 'all' | 'bouquet' | 'dessert' | 'hamper'
+  const [filterType, setFilterType] = useState('all'); // 'all' | 'bouquet' | 'dessert'
   const [activeQrModal, setActiveQrModal] = useState(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
   const [copyFeedbackId, setCopyFeedbackId] = useState(null);
@@ -75,10 +74,7 @@ export const MyCreations = ({ currentUser }) => {
   };
 
   const filteredCreations = creations.filter((gift) => {
-    const isHamper = gift.gift_type === 'hamper' || gift.configuration?.dessertType === 'hamper';
-    const matchesType =
-      filterType === 'all' ||
-      (filterType === 'hamper' ? isHamper : gift.gift_type === filterType && !isHamper);
+    const matchesType = filterType === 'all' || gift.gift_type === filterType;
     const matchesSearch =
       !searchQuery ||
       gift.recipient_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -88,10 +84,7 @@ export const MyCreations = ({ currentUser }) => {
 
   const getEditRoute = (gift) => {
     if (gift.gift_type === 'bouquet') return `/create/bouquet?edit=${gift.id}`;
-    if (gift.gift_type === 'hamper' || gift.configuration?.dessertType === 'hamper') {
-      return `/create/hamper?edit=${gift.id}`;
-    }
-    return `/create/dessert/${gift.configuration?.dessertType === 'cupcake' ? 'cupcake' : 'cake'}?edit=${gift.id}`;
+    return `/create/dessert/cupcake?edit=${gift.id}`;
   };
 
   return (
@@ -107,7 +100,7 @@ export const MyCreations = ({ currentUser }) => {
               My Creations
             </h1>
             <p style={{ color: '#655A5B', fontSize: '0.94rem', marginTop: '4px' }}>
-              Manage your saved bouquets, cakes, cupcakes, hampers, and shareable links.
+              Manage your saved bouquets, cupcake collections, and shareable links.
             </p>
           </div>
 
@@ -134,7 +127,7 @@ export const MyCreations = ({ currentUser }) => {
             </button>
             <button
               type="button"
-              onClick={() => navigate('/create/dessert/cake')}
+              onClick={() => navigate('/create/dessert/cupcake')}
               style={{
                 background: '#FFFFFF',
                 color: '#561D2B',
@@ -150,27 +143,7 @@ export const MyCreations = ({ currentUser }) => {
               }}
             >
               <Plus size={15} />
-              <span>Cake</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/create/hamper')}
-              style={{
-                background: '#FFFFFF',
-                color: '#561D2B',
-                border: '1.5px solid #D48C9A',
-                padding: '11px 20px',
-                borderRadius: '9999px',
-                fontSize: '0.86rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}
-            >
-              <Plus size={15} />
-              <span>Hamper</span>
+              <span>Cupcake</span>
             </button>
           </div>
         </div>
@@ -181,8 +154,7 @@ export const MyCreations = ({ currentUser }) => {
             {[
               { id: 'all', label: 'All Gifts' },
               { id: 'bouquet', label: 'Bouquets' },
-              { id: 'dessert', label: 'Cakes & Cupcakes' },
-              { id: 'hamper', label: 'Hampers' },
+              { id: 'dessert', label: 'Cupcakes' },
             ].map((f) => (
               <button
                 key={f.id}
@@ -231,7 +203,7 @@ export const MyCreations = ({ currentUser }) => {
               No creations yet
             </h2>
             <p style={{ color: '#655A5B', fontSize: '0.92rem', maxWidth: '420px', margin: '8px auto 24px' }}>
-              Begin in any of our four digital gifting studios and your creations will appear here.
+              Begin in Bouquet or Cupcake Studio and your creations will appear here.
             </p>
             <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap' }}>
               <button
@@ -243,17 +215,10 @@ export const MyCreations = ({ currentUser }) => {
               </button>
               <button
                 type="button"
-                onClick={() => navigate('/create/dessert')}
+                onClick={() => navigate('/create/dessert/cupcake')}
                 style={{ background: '#FAF4EB', color: '#561D2B', border: '1.5px solid #561D2B', padding: '11px 22px', borderRadius: '9999px', fontWeight: 700, cursor: 'pointer' }}
               >
-                Create Dessert
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate('/create/hamper')}
-                style={{ background: '#FFFFFF', color: '#561D2B', border: '1.5px solid #D48C9A', padding: '11px 22px', borderRadius: '9999px', fontWeight: 700, cursor: 'pointer' }}
-              >
-                Create Hamper
+                Craft Cupcakes
               </button>
             </div>
           </div>
@@ -261,7 +226,6 @@ export const MyCreations = ({ currentUser }) => {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', gap: '20px' }}>
             {filteredCreations.map((gift) => {
               const isBouquet = gift.gift_type === 'bouquet';
-              const isHamper = gift.gift_type === 'hamper' || gift.configuration?.dessertType === 'hamper';
               const isOpened = Boolean(gift.first_opened_at);
               const isDisabled = gift.is_public === false;
               const isScheduled = gift.reveal_at && new Date(gift.reveal_at) > new Date();
@@ -289,17 +253,11 @@ export const MyCreations = ({ currentUser }) => {
                           textTransform: 'uppercase',
                           padding: '4px 10px',
                           borderRadius: '9999px',
-                          background: isBouquet ? '#FAF0F2' : isHamper ? '#ECF2EC' : '#FFF5EB',
-                          color: isBouquet ? '#B8596E' : isHamper ? '#355338' : '#A06526',
+                          background: isBouquet ? '#FAF0F2' : '#FFF5EB',
+                          color: isBouquet ? '#B8596E' : '#A06526',
                         }}
                       >
-                        {isBouquet
-                          ? 'Floral Bouquet'
-                          : isHamper
-                          ? 'Atelier Hamper'
-                          : gift.configuration?.dessertType === 'cupcake'
-                          ? 'Cupcake Stand'
-                          : 'Celebration Cake'}
+                        {isBouquet ? 'Floral Bouquet' : 'Cupcake Stand'}
                       </span>
 
                       <span
@@ -316,16 +274,9 @@ export const MyCreations = ({ currentUser }) => {
                       </span>
                     </div>
 
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px' }}>
-                      <h3 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.3rem', color: '#561D2B', fontWeight: 400 }}>
-                        For {gift.recipient_name || 'Someone Special'}
-                      </h3>
-                      {gift.configuration?.totalPrice && (
-                        <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#8A5260' }}>
-                          {formatPrice(gift.configuration.totalPrice)}
-                        </span>
-                      )}
-                    </div>
+                    <h3 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.3rem', color: '#561D2B', fontWeight: 400 }}>
+                      For {gift.recipient_name || 'Someone Special'}
+                    </h3>
                     <p style={{ fontSize: '0.78rem', color: '#8E8384', marginTop: '3px' }}>
                       {gift.occasion || 'Thoughtful Gift'} • {new Date(gift.created_at).toLocaleDateString()}
                     </p>

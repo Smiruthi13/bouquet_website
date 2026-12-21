@@ -1,11 +1,11 @@
-// 12 Occasion Starter Templates & Sentiment Prompts (Zero Emojis, linked to all 4 studios)
+// 12 Occasion Starter Templates & Sentiment Prompts (Zero Emojis, linked to Bouquet & Cupcake Studios)
 export const OCCASIONS_CONFIG = [
   {
     id: 'birthday',
     name: 'Birthday',
     tag: 'Celebration',
     flowerId: 'sunflower',
-    desc: 'Wishes full of sunlit blooms, celebration cake and warm cheer',
+    desc: 'Wishes full of sunlit blooms, hand-piped cupcakes and warm cheer',
     suggestedFlowerIds: ['sunflower', 'rose', 'daisy', 'peony'],
     suggestedCakeStyle: 'round',
     defaultNote: "Wishing you a birthday as bright, joyful, and radiant as you make every room you step into. May this year bring endless sweetness!",
@@ -75,7 +75,7 @@ export const OCCASIONS_CONFIG = [
     name: "Valentine's",
     tag: 'Devotion',
     flowerId: 'ranunculus',
-    desc: 'Passionate crimson blooms, sweetheart cakes and tender vows',
+    desc: 'Passionate crimson blooms, sweetheart cupcakes and tender vows',
     suggestedFlowerIds: ['rose', 'ranunculus', 'peony', 'orchid'],
     suggestedCakeStyle: 'heart',
     defaultNote: "To my forever Valentine. Every single day with you feels like sweet poetry. I adore you endlessly.",

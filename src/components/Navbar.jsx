@@ -22,9 +22,7 @@ export const Navbar = ({ currentUser, onOpenAuth, onSignOut }) => {
   const navLinks = [
     { label: 'Home', path: '/' },
     { label: 'Bouquet', path: '/create/bouquet' },
-    { label: 'Cake', path: '/create/dessert/cake' },
     { label: 'Cupcake', path: '/create/dessert/cupcake' },
-    { label: 'Hamper', path: '/create/hamper' },
     { label: 'My Creations', path: '/my-creations' },
   ];
 
@@ -206,6 +204,7 @@ export const Navbar = ({ currentUser, onOpenAuth, onSignOut }) => {
                 fontSize: '0.84rem',
                 cursor: 'pointer',
                 minHeight: '38px',
+                whiteSpace: 'nowrap',
               }}
             >
               Sign In

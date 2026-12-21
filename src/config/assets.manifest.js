@@ -4,9 +4,8 @@
 import { FLOWERS_CONFIG } from './flowers.config';
 import { FOLIAGE_CONFIG } from './foliage.config';
 import { WRAPPING_CONFIG, RIBBONS_CONFIG } from './wrapping.config';
-import { TOPPINGS_CONFIG, SPONGES_CONFIG, CREAMS_CONFIG, CAKE_STYLES } from './dessert.config';
+import { TOPPINGS_CONFIG, SPONGES_CONFIG, CREAMS_CONFIG } from './dessert.config';
 import { LETTER_PAPERS_CONFIG, WAX_SEALS_CONFIG } from './letterPapers.config';
-import { HAMPER_CONFIG } from './hamper.config';
 import { OCCASIONS_CONFIG } from './occasions.config';
 
 export const ASSETS_MANIFEST = {
@@ -36,10 +35,6 @@ export const ASSETS_MANIFEST = {
     count: RIBBONS_CONFIG.length,
     items: RIBBONS_CONFIG.reduce((acc, r) => ({ ...acc, [r.id]: r }), {}),
   },
-  cakeStyles: {
-    count: CAKE_STYLES.length,
-    items: CAKE_STYLES.reduce((acc, c) => ({ ...acc, [c.id]: c }), {}),
-  },
   sponges: {
     count: SPONGES_CONFIG.length,
     items: SPONGES_CONFIG.reduce((acc, s) => ({ ...acc, [s.id]: s }), {}),
@@ -47,10 +42,6 @@ export const ASSETS_MANIFEST = {
   creams: {
     count: CREAMS_CONFIG.length,
     items: CREAMS_CONFIG.reduce((acc, c) => ({ ...acc, [c.id]: c }), {}),
-  },
-  hamper: {
-    count: HAMPER_CONFIG.boxes.length,
-    items: HAMPER_CONFIG.boxes.reduce((acc, h) => ({ ...acc, [h.id]: h }), {}),
   },
   toppings: {
     count: TOPPINGS_CONFIG.length,

@@ -5,10 +5,7 @@ import { Navbar } from './components/Navbar';
 import { AuthModal } from './components/AuthModal';
 import { LandingPage } from './features/landing/LandingPage';
 import { BouquetMaker } from './features/bouquet/BouquetMaker';
-import { DessertHub } from './features/dessert/DessertHub';
-import { CakeMaker } from './features/dessert/CakeMaker';
 import { CupcakeMaker } from './features/dessert/CupcakeMaker';
-import { HamperMaker } from './features/hamper/HamperMaker';
 import { GiftReveal } from './features/gift-reveal/GiftReveal';
 import { MyCreations } from './features/my-creations/MyCreations';
 import { FlowerVector } from './components/studio/floralAssets';
@@ -64,20 +61,13 @@ function AppContent() {
       return <BouquetMaker currentUser={currentUser} onRequireAuth={requireAuth} />;
     }
 
-    if (path === '/create/dessert/cake' || path === '/cake-studio') {
-      return <CakeMaker currentUser={currentUser} onRequireAuth={requireAuth} />;
-    }
-
-    if (path === '/create/dessert/cupcake' || path === '/cupcake-studio') {
+    if (
+      path === '/create/dessert/cupcake' ||
+      path === '/cupcake-studio' ||
+      path === '/create/dessert' ||
+      path === '/crumb-studio'
+    ) {
       return <CupcakeMaker currentUser={currentUser} onRequireAuth={requireAuth} />;
-    }
-
-    if (path === '/create/hamper' || path === '/hamper-studio') {
-      return <HamperMaker currentUser={currentUser} onRequireAuth={requireAuth} />;
-    }
-
-    if (path === '/create/dessert' || path === '/crumb-studio') {
-      return <DessertHub />;
     }
 
     if (path === '/my-creations') {

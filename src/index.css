@@ -2078,7 +2078,8 @@ a {
 
 .candle-flame-flicker {
   animation: candle-flame-flicker 1.2s infinite ease-in-out;
-  transform-origin: 50% 100%;
+  transform-box: fill-box;
+  transform-origin: center bottom;
 }
 
 @keyframes shake-animation {
