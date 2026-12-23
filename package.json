@@ -1,8 +1,17 @@
 {
-  "name": "bouquet_website",
+  "name": "petal-and-crumb",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "Design a digital bouquet or cupcake stand and share it as a self-contained link.",
+  "homepage": "https://bouquet-website-ten.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Smiruthi13/bouquet_website.git"
+  },
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
