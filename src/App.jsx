@@ -1,56 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { MotionConfig } from 'framer-motion';
 import { Router, useRouter, useNavigate, matchRoute } from './lib/router';
 import { Navbar } from './components/Navbar';
-import { AuthModal } from './components/AuthModal';
 import { LandingPage } from './features/landing/LandingPage';
 import { BouquetMaker } from './features/bouquet/BouquetMaker';
 import { CupcakeMaker } from './features/dessert/CupcakeMaker';
 import { GiftReveal } from './features/gift-reveal/GiftReveal';
-import { MyCreations } from './features/my-creations/MyCreations';
 import { FlowerVector } from './components/studio/floralAssets';
-import { supabase } from './supabaseClient';
-import { Sparkles } from 'lucide-react';
 
 function AppContent() {
   const { path } = useRouter();
   const navigate = useNavigate();
 
-  const [currentUser, setCurrentUser] = useState(null);
-  const [isAuthOpen, setIsAuthOpen] = useState(false);
-  const [authMode, setAuthMode] = useState('signin');
-  const [toastMessage, setToastMessage] = useState(null);
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setCurrentUser(session?.user ?? null);
-    });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setCurrentUser(session?.user ?? null);
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
-
-  const showToast = (msg) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
-  };
-
-  const handleSignOut = async () => {
-    await supabase.auth.signOut();
-    setCurrentUser(null);
-    showToast('Signed out of Petal & Crumb');
-  };
-
   const giftMatch = matchRoute('/gift/:slug', path);
   const isGiftReveal = giftMatch.match;
-
-  const requireAuth = () => {
-    setAuthMode('signin');
-    setIsAuthOpen(true);
-  };
 
   const renderCurrentView = () => {
     if (giftMatch.match && giftMatch.params.slug) {
@@ -58,7 +21,7 @@ function AppContent() {
     }
 
     if (path === '/create/bouquet' || path === '/petal-studio') {
-      return <BouquetMaker currentUser={currentUser} onRequireAuth={requireAuth} />;
+      return <BouquetMaker />;
     }
 
     if (
@@ -67,11 +30,7 @@ function AppContent() {
       path === '/create/dessert' ||
       path === '/crumb-studio'
     ) {
-      return <CupcakeMaker currentUser={currentUser} onRequireAuth={requireAuth} />;
-    }
-
-    if (path === '/my-creations') {
-      return <MyCreations currentUser={currentUser} onRequireAuth={requireAuth} />;
+      return <CupcakeMaker />;
     }
 
     if (path === '/' || path === '/studio') {
@@ -134,52 +93,9 @@ function AppContent() {
 
   return (
     <div className="petal-crumb-app">
-      {!isGiftReveal && (
-        <Navbar
-          currentUser={currentUser}
-          onOpenAuth={requireAuth}
-          onSignOut={handleSignOut}
-        />
-      )}
+      {!isGiftReveal && <Navbar />}
 
       <main className="main-content">{renderCurrentView()}</main>
-
-      <AuthModal
-        isOpen={isAuthOpen}
-        onClose={() => setIsAuthOpen(false)}
-        initialMode={authMode}
-        onAuthSuccess={(user) => {
-          setCurrentUser(user);
-          showToast(`Welcome, ${user.user_metadata?.full_name || user.email}`);
-        }}
-      />
-
-      {toastMessage && (
-        <div
-          className="toast-notification"
-          role="status"
-          aria-live="polite"
-          style={{
-            position: 'fixed',
-            bottom: '24px',
-            right: '24px',
-            background: '#561D2B',
-            color: '#FAF7F0',
-            padding: '12px 20px',
-            borderRadius: '9999px',
-            boxShadow: '0 8px 25px rgba(0,0,0,0.2)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            fontSize: '0.86rem',
-            fontWeight: 600,
-            zIndex: 400,
-          }}
-        >
-          <Sparkles size={15} color="#F7E4E6" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
     </div>
   );
 }

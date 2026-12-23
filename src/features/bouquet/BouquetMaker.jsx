@@ -7,7 +7,7 @@ import { NOTE_CARDS_CONFIG } from '../../config/letterPapers.config';
 import { OCCASIONS_CONFIG } from '../../config/occasions.config';
 import { LayeredBouquetScene } from '../../components/studio/LayeredBouquetScene';
 import { FlowerVector, FoliageVector } from '../../components/studio/floralAssets';
-import { createGift, updateGift, getGiftById, saveDraft, getDraft } from '../../lib/giftsApi';
+import { createGift, saveDraft, getDraft } from '../../lib/giftsApi';
 import { useNavigate, useRouter } from '../../lib/router';
 import {
   StudioHeaderBar,
@@ -34,18 +34,24 @@ const STEPS = [
   { id: 6, name: 'Preview & Share' },
 ];
 
-export const BouquetMaker = ({ currentUser }) => {
+export const BouquetMaker = () => {
   const navigate = useNavigate();
   const { query } = useRouter();
-  const editGiftId = query?.edit || null;
 
   const [currentStep, setCurrentStep] = useState(1);
 
   const initialDraft = useMemo(() => {
-    if (editGiftId) return null;
+    const template = OCCASIONS_CONFIG.find((o) => o.id === query?.occasion);
+    if (template) {
+      return {
+        flowers: template.suggestedFlowerIds.slice(0, 4).map((id, i) => ({ id, qty: i < 2 ? 3 : 2 })),
+        occasion: template.name,
+        note: { text: template.defaultNote },
+      };
+    }
     const d = getDraft();
     return d?.giftType === 'bouquet' ? d.configuration : null;
-  }, [editGiftId]);
+  }, []);
 
   const [flowerCounts, setFlowerCounts] = useState(() => {
     if (initialDraft?.flowers) {
@@ -92,51 +98,16 @@ export const BouquetMaker = ({ currentUser }) => {
 
   // Share & edit state
   const [isSaving, setIsSaving] = useState(false);
-  const [savedGift, setSavedGift] = useState(null);
+  const [createdGift, setCreatedGift] = useState(null);
   const [saveError, setSaveError] = useState(null);
   const [passcode, setPasscode] = useState('');
   const [revealAt, setRevealAt] = useState('');
   const [shakePrompt, setShakePrompt] = useState(false);
-  const [loadedEditId, setLoadedEditId] = useState(null);
 
   // Undo / Redo History for flower selections
   const [history, setHistory] = useState([]);
   const [redoStack, setRedoStack] = useState([]);
   const isUndoingRef = useRef(false);
-
-  // Load saved gift if editing
-  useEffect(() => {
-    if (!editGiftId || editGiftId === loadedEditId) return;
-    let active = true;
-    getGiftById(editGiftId).then((gift) => {
-      if (!active || !gift) return;
-      const cfg = gift.configuration || {};
-      const map = {};
-      const vars = {};
-      (cfg.flowers || []).forEach((f) => {
-        map[f.id] = f.qty;
-        if (f.colorVariant) vars[f.id] = f.colorVariant;
-      });
-      if (Object.keys(map).length > 0) setFlowerCounts(map);
-      setFlowerVariants(vars);
-      if (cfg.foliageId) setFoliageId(cfg.foliageId);
-      if (cfg.arrangementStyle) setArrangementStyle(cfg.arrangementStyle);
-      if (cfg.bouquetSize) setBouquetSize(cfg.bouquetSize);
-      if (cfg.wrappingId) setWrappingId(cfg.wrappingId);
-      if (cfg.ribbonId) setRibbonId(cfg.ribbonId);
-      if (cfg.seed) setSeed(cfg.seed);
-      if (cfg.note?.text) setNoteText(cfg.note.text);
-      if (cfg.note?.font) setNoteFont(cfg.note.font);
-      if (cfg.note?.cardStyle) setNoteCardStyle(cfg.note.cardStyle);
-      setRecipientName(gift.recipient_name || cfg.recipientName || '');
-      setSenderName(gift.sender_name || cfg.senderName || '');
-      setOccasion(gift.occasion || cfg.occasion || 'Birthday');
-      setLoadedEditId(editGiftId);
-    });
-    return () => {
-      active = false;
-    };
-  }, [editGiftId, loadedEditId]);
 
   const totalStems = Object.values(flowerCounts).reduce((sum, c) => sum + (c || 0), 0);
 
@@ -154,7 +125,6 @@ export const BouquetMaker = ({ currentUser }) => {
 
   // Auto-save draft
   useEffect(() => {
-    if (editGiftId) return;
     saveDraft('bouquet', {
       flowers: flowersArray,
       totalFlowers: totalStems,
@@ -174,7 +144,6 @@ export const BouquetMaker = ({ currentUser }) => {
       occasion,
     });
   }, [
-    editGiftId,
     flowersArray,
     totalStems,
     foliageId,
@@ -292,7 +261,7 @@ export const BouquetMaker = ({ currentUser }) => {
 
   const handleReset = () => {
     commitFlowerChange(() => ({}));
-    setSavedGift(null);
+    setCreatedGift(null);
     setSaveError(null);
   };
 
@@ -305,6 +274,29 @@ export const BouquetMaker = ({ currentUser }) => {
     setCurrentStep((s) => Math.min(STEPS.length, s + 1));
   };
 
+  const configuration = {
+    flowers: flowersArray,
+    totalFlowers: totalStems,
+    foliageId,
+    arrangementStyle,
+    bouquetSize,
+    wrappingId,
+    ribbonId,
+    seed,
+    note: {
+      text: noteText,
+      font: noteFont,
+      cardStyle: noteCardStyle,
+    },
+    recipientName,
+    senderName,
+    occasion,
+  };
+
+  // A link is a snapshot, so hide it as soon as anything about the gift changes
+  const giftKey = JSON.stringify([configuration, passcode, revealAt]);
+  const savedGift = createdGift?.key === giftKey ? createdGift : null;
+
   const handleSaveAndGenerate = async () => {
     if (totalStems < 1) {
       setCurrentStep(1);
@@ -314,54 +306,25 @@ export const BouquetMaker = ({ currentUser }) => {
     setIsSaving(true);
     setSaveError(null);
 
-    const configuration = {
-      flowers: flowersArray,
-      totalFlowers: totalStems,
-      foliageId,
-      arrangementStyle,
-      bouquetSize,
-      wrappingId,
-      ribbonId,
-      seed,
-      note: {
-        text: noteText,
-        font: noteFont,
-        cardStyle: noteCardStyle,
-      },
-      recipientName,
-      senderName,
-      occasion,
-    };
-
     try {
-      const result = editGiftId && currentUser
-        ? await updateGift(editGiftId, {
-            recipient_name: recipientName || 'Someone Special',
-            sender_name: senderName || '',
-            occasion,
-            reveal_at: revealAt ? new Date(revealAt).toISOString() : null,
-            ...(passcode ? { passcode } : {}),
-            configuration,
-          })
-        : await createGift({
+      const result = await createGift({
             giftType: 'bouquet',
             recipientName,
             senderName,
             occasion,
-            isPublic: true,
             revealAt: revealAt ? new Date(revealAt).toISOString() : null,
             passcode: passcode || null,
             configuration,
           });
 
       if (result?.success && result.gift) {
-        setSavedGift(result.gift);
+        setCreatedGift({ ...result.gift, key: giftKey });
       } else {
-        setSavedGift(null);
+        setCreatedGift(null);
         setSaveError(result?.error || 'Could not save this bouquet. Please try again.');
       }
     } catch (err) {
-      setSavedGift(null);
+      setCreatedGift(null);
       setSaveError(err.message || 'Unexpected error saving bouquet.');
     } finally {
       setIsSaving(false);
@@ -1142,7 +1105,7 @@ export const BouquetMaker = ({ currentUser }) => {
                       6. Final Preview & Gift Link
                     </h2>
                     <p style={{ fontSize: '0.86rem', color: '#655A5B', marginBottom: '18px' }}>
-                      Review your botanical arrangement and generate a persistent link for your recipient.
+                      Review your botanical arrangement and create a link for your recipient.
                     </p>
 
                     <ShareGiftPanel
@@ -1151,13 +1114,11 @@ export const BouquetMaker = ({ currentUser }) => {
                       revealAt={revealAt}
                       onRevealAtChange={setRevealAt}
                       savedGift={savedGift}
-                      isEditing={Boolean(editGiftId)}
                       isSaving={isSaving}
                       saveError={saveError}
                       onSave={handleSaveAndGenerate}
-                      onNavigateGift={() => navigate(`/gift/${savedGift.public_slug}`)}
-                      onNavigateDashboard={() => navigate('/my-creations')}
-                      saveButtonLabel="Save & Generate Bouquet Link"
+                      onNavigateGift={() => navigate(savedGift.path)}
+                      saveButtonLabel="Create Bouquet Link"
                     />
                   </div>
                 )}

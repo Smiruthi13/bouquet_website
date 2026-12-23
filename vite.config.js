@@ -10,7 +10,6 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules')) {
-            if (id.includes('@supabase')) return 'supabase';
             if (id.includes('lucide-react') || id.includes('canvas-confetti')) return 'vendor-ui';
             return 'vendor';
           }

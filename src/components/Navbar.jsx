@@ -1,15 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter, useNavigate } from '../lib/router';
-import { User, LogOut, Menu, X } from 'lucide-react';
+import { Gift, Menu, X } from 'lucide-react';
 import { FlowerVector } from './studio/floralAssets';
 
-export const Navbar = ({ currentUser, onOpenAuth, onSignOut }) => {
+export const Navbar = () => {
   const { path } = useRouter();
   const navigate = useNavigate();
 
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [userDropdownOpen, setUserDropdownOpen] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 24);
@@ -17,13 +16,10 @@ export const Navbar = ({ currentUser, onOpenAuth, onSignOut }) => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const displayName = currentUser?.user_metadata?.full_name || currentUser?.email?.split('@')[0] || 'Gifter';
-
   const navLinks = [
     { label: 'Home', path: '/' },
     { label: 'Bouquet', path: '/create/bouquet' },
     { label: 'Cupcake', path: '/create/dessert/cupcake' },
-    { label: 'My Creations', path: '/my-creations' },
   ];
 
   return (
@@ -60,7 +56,7 @@ export const Navbar = ({ currentUser, onOpenAuth, onSignOut }) => {
             <FlowerVector id="peony" scale={0.36} withStem={false} />
           </div>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <span style={{ fontFamily: 'DM Serif Display, Georgia, serif', fontSize: '1.35rem', color: '#561D2B', letterSpacing: '0.06em', lineHeight: 1.1 }}>
+            <span style={{ whiteSpace: 'nowrap', fontFamily: 'DM Serif Display, Georgia, serif', fontSize: 'clamp(1.1rem, 4.6vw, 1.35rem)', color: '#561D2B', letterSpacing: '0.06em', lineHeight: 1.1 }}>
               PETAL & CRUMB
             </span>
             <span style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: '0.72rem', fontStyle: 'italic', color: '#B8596E' }}>
@@ -72,7 +68,7 @@ export const Navbar = ({ currentUser, onOpenAuth, onSignOut }) => {
         {/* Desktop Navigation Links */}
         <div className="nav-desktop-links" style={{ display: 'flex', alignItems: 'center', gap: '22px' }}>
           {navLinks.map((link) => {
-            const isActive = path === link.path || (link.path === '/create/dessert/cake' && path === '/create/dessert');
+            const isActive = path === link.path;
             return (
               <button
                 key={link.path}
@@ -96,120 +92,16 @@ export const Navbar = ({ currentUser, onOpenAuth, onSignOut }) => {
           })}
         </div>
 
-        {/* Auth & Mobile Drawer */}
+        {/* Create CTA & Mobile Drawer */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          {currentUser ? (
-            <div style={{ position: 'relative' }}>
-              <button
-                type="button"
-                onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '7px',
-                  background: '#FAF4EB',
-                  border: '1px solid #DFD5C6',
-                  padding: '7px 14px',
-                  borderRadius: '9999px',
-                  cursor: 'pointer',
-                  color: '#561D2B',
-                  fontWeight: 600,
-                  fontSize: '0.84rem',
-                  minHeight: '38px',
-                }}
-              >
-                <User size={14} />
-                <span>{displayName}</span>
-              </button>
-
-              {userDropdownOpen && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: '44px',
-                    right: 0,
-                    width: '210px',
-                    background: '#FFFFFF',
-                    borderRadius: '14px',
-                    boxShadow: '0 14px 32px rgba(0,0,0,0.12)',
-                    border: '1px solid #EADBCC',
-                    padding: '8px',
-                    zIndex: 110,
-                  }}
-                >
-                  <div style={{ padding: '8px 12px', borderBottom: '1px solid #F0E6D8' }}>
-                    <div style={{ fontWeight: 600, fontSize: '0.84rem', color: '#241C1B' }}>{displayName}</div>
-                    <div style={{ fontSize: '0.72rem', color: '#8E8384', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {currentUser.email}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setUserDropdownOpen(false);
-                      navigate('/my-creations');
-                    }}
-                    style={{
-                      width: '100%',
-                      textAlign: 'left',
-                      padding: '9px 12px',
-                      background: 'none',
-                      border: 'none',
-                      fontSize: '0.84rem',
-                      cursor: 'pointer',
-                      color: '#561D2B',
-                      borderRadius: '8px',
-                    }}
-                  >
-                    My Creations
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setUserDropdownOpen(false);
-                      onSignOut();
-                    }}
-                    style={{
-                      width: '100%',
-                      textAlign: 'left',
-                      padding: '9px 12px',
-                      background: 'none',
-                      border: 'none',
-                      fontSize: '0.84rem',
-                      cursor: 'pointer',
-                      color: '#9F182D',
-                      borderRadius: '8px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                    }}
-                  >
-                    <LogOut size={13} />
-                    <span>Sign Out</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={onOpenAuth}
-              style={{
-                background: '#561D2B',
-                color: '#FAF7F0',
-                border: 'none',
-                padding: '8px 18px',
-                borderRadius: '9999px',
-                fontWeight: 600,
-                fontSize: '0.84rem',
-                cursor: 'pointer',
-                minHeight: '38px',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              Sign In
-            </button>
-          )}
+          <button
+            type="button"
+            className="nav-create-btn"
+            onClick={() => navigate('/create/bouquet')}
+          >
+            <Gift size={15} />
+            <span>Create a Gift</span>
+          </button>
 
           <button
             type="button"

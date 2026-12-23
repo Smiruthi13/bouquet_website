@@ -1,48 +1,93 @@
 import React, { useId, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { SPONGES_CONFIG, CREAMS_CONFIG } from '../../config/dessert.config';
-import { FlowerVector } from './floralAssets';
+import { FlowerVector, RibbonBow } from './floralAssets';
 
 const INK = '#2A1E1B';
 
+// w/h: drawn size at scale 1. anchorY: the point (0 top, 1 bottom) that touches the frosting.
 const TOPPING_META = {
-  strawberries: { w: 30, h: 33, anchorY: 0.72 },
-  cherries: { w: 32, h: 35, anchorY: 0.76 },
-  blueberries: { w: 22, h: 22, anchorY: 0.56 },
-  chocolate_chips: { w: 20, h: 20, anchorY: 0.62 },
-  chocolate_shavings: { w: 28, h: 17, anchorY: 0.55 },
-  sprinkles: { w: 24, h: 24, anchorY: 0.55 },
-  macarons: { w: 34, h: 26, anchorY: 0.68 },
-  edible_flowers: { w: 26, h: 26, anchorY: 0.55 },
-  oreo_pieces: { w: 24, h: 24, anchorY: 0.6 },
-  gold_leaf: { w: 22, h: 20, anchorY: 0.55 },
-  chocolate_drizzle: { w: 24, h: 18, anchorY: 0.5 },
-  decorative_pearls: { w: 16, h: 16, anchorY: 0.55 },
+  strawberries: { w: 30, h: 33, anchorY: 0.84 },
+  cherries: { w: 32, h: 35, anchorY: 0.84 },
+  blueberries: { w: 22, h: 22, anchorY: 0.74 },
+  chocolate_chips: { w: 20, h: 20, anchorY: 0.8 },
+  chocolate_shavings: { w: 28, h: 17, anchorY: 0.7 },
+  sprinkles: { w: 38, h: 22, anchorY: 0.5, flat: true },
+  macarons: { w: 34, h: 26, anchorY: 0.78 },
+  edible_flowers: { w: 26, h: 26, anchorY: 0.62 },
+  oreo_pieces: { w: 24, h: 24, anchorY: 0.76 },
+  gold_leaf: { w: 22, h: 20, anchorY: 0.6 },
+  decorative_pearls: { w: 16, h: 16, anchorY: 0.7 },
 };
 
-/**
- * Cupcake frosting dome surface bounds inside CupcakeIllustration's 100x116 viewBox
- */
+// Frosting area toppings can rest on, inside CupcakeIllustration's 100x116 viewBox
+const FROSTING_BOUNDS = {
+  swirl: { cx: 50, cy: 41, rx: 21, ry: 21 },
+  star: { cx: 50, cy: 43, rx: 19, ry: 20 },
+  rosette: { cx: 50, cy: 49, rx: 23, ry: 12 },
+  flat: { cx: 50, cy: 51, rx: 25, ry: 8 },
+};
+
+// Hand-placed resting points per piping shape for 1, 2, 3 and 4 toppings, in viewBox units
+const TOPPING_SLOTS = {
+  swirl: [
+    [[50, 24]],
+    [[40, 43], [60, 43]],
+    [[50, 24], [38, 49], [62, 49]],
+    [[50, 24], [34, 47], [66, 47], [50, 52]],
+  ],
+  star: [
+    [[50, 27]],
+    [[41, 46], [59, 46]],
+    [[50, 27], [39, 52], [61, 52]],
+    [[50, 27], [36, 51], [64, 51], [50, 55]],
+  ],
+  rosette: [
+    [[50, 45]],
+    [[39, 48], [61, 48]],
+    [[50, 41], [38, 54], [62, 54]],
+    [[50, 40], [33, 49], [67, 49], [50, 58]],
+  ],
+  flat: [
+    [[50, 49]],
+    [[39, 50], [61, 50]],
+    [[33, 51], [50, 47], [67, 51]],
+    [[29, 52], [43, 48], [57, 48], [71, 52]],
+  ],
+};
+
+// Longest side of a topping by how many share the cupcake, so neighbours never overlap
+const TOPPING_SIZE = { 1: 31, 2: 24, 3: 22, 4: 18.5 };
+
 export function getCupcakeFrostingBounds(pipingStyle = 'swirl') {
-  switch (pipingStyle) {
-    case 'flat':
-      return { cx: 50, cy: 50, rx: 19, ry: 7.5 };
-    case 'rosette':
-      return { cx: 50, cy: 44, rx: 18, ry: 9.5 };
-    case 'star':
-      return { cx: 50, cy: 36, rx: 14, ry: 12 };
-    case 'swirl':
-    default:
-      return { cx: 50, cy: 33, rx: 15.5, ry: 12.5 };
+  return FROSTING_BOUNDS[pipingStyle] || FROSTING_BOUNDS.swirl;
+}
+
+// Places toppings on their resting points. Ones the user dragged stay put unless `force` is set.
+export function arrangeCupcakeToppings(items, pipingStyle = 'swirl', { force = false } = {}) {
+  const b = getCupcakeFrostingBounds(pipingStyle);
+  const layouts = TOPPING_SLOTS[pipingStyle] || TOPPING_SLOTS.swirl;
+  const slots = (layouts[Math.min(items.length, 4) - 1] || []).map(([x, y]) =>
+    clampCupcakeToppingNorm((x - b.cx) / b.rx, (y - b.cy) / b.ry)
+  );
+  const free = [...slots];
+  const distance = (slot, t) => Math.hypot((slot.nx - t.nx) * b.rx, (slot.ny - t.ny) * b.ry);
+  if (!force) {
+    // A dragged topping uses up the slot it sits closest to
+    items.filter((t) => t.moved).forEach((t) => {
+      free.sort((a, c) => distance(a, t) - distance(c, t)).shift();
+    });
+    free.sort((a, c) => slots.indexOf(a) - slots.indexOf(c));
   }
+  return items.map((t) => (t.moved && !force ? t : { uid: t.uid, id: t.id, ...(free.shift() || slots[0]) }));
 }
 
 export function clampCupcakeToppingNorm(nx, ny) {
   let x = Number.isFinite(nx) ? nx : 0;
   let y = Number.isFinite(ny) ? ny : 0;
   const mag = Math.hypot(x, y);
-  if (mag > 0.88) {
-    const f = 0.88 / mag;
+  if (mag > 0.96) {
+    const f = 0.96 / mag;
     x *= f;
     y *= f;
   }
@@ -63,18 +108,15 @@ export function normalizeCupcakeToppings(cupcake = {}) {
           id: t.id,
           nx: clamped.nx,
           ny: clamped.ny,
+          ...(t.moved ? { moved: true } : {}),
         };
       });
   }
   if (cupcake?.toppingId) {
-    return [
-      {
-        uid: `cup-init-${cupcake.toppingId}`,
-        id: cupcake.toppingId,
-        nx: 0,
-        ny: -0.3,
-      },
-    ];
+    return arrangeCupcakeToppings(
+      [{ uid: `cup-init-${cupcake.toppingId}`, id: cupcake.toppingId }],
+      cupcake.pipingStyle
+    );
   }
   return [];
 }
@@ -144,10 +186,14 @@ export const ToppingVector = ({ id, scale = 1, style = {} }) => {
 
     case 'sprinkles':
       return (
-        <svg viewBox="0 0 32 32" width={24 * scale} height={24 * scale} style={style}>
-          <rect x="4" y="7" width="9" height="3.2" rx="1.6" fill="#D9648B" stroke={INK} strokeWidth="0.6" transform="rotate(24 4 7)" />
-          <rect x="17" y="10" width="9" height="3.2" rx="1.6" fill="#8BA18B" stroke={INK} strokeWidth="0.6" transform="rotate(-32 17 10)" />
-          <rect x="10" y="20" width="9" height="3.2" rx="1.6" fill="#F0B95A" stroke={INK} strokeWidth="0.6" transform="rotate(40 10 20)" />
+        <svg viewBox="0 0 44 26" width={38 * scale} height={22 * scale} style={style}>
+          {[
+            [6, 14, 30, '#D9648B'], [13, 7, -35, '#F0B95A'], [14, 19, 12, '#7FA8C9'], [21, 12, 62, '#8BA18B'],
+            [24, 21, -28, '#D9648B'], [28, 5, 18, '#7FA8C9'], [31, 15, -50, '#F0B95A'], [38, 11, 34, '#D9648B'],
+            [36, 20, 8, '#8BA18B'], [21, 4, -12, '#C4A0DB'],
+          ].map(([x, y, turn, fill]) => (
+            <rect key={`${x}-${y}`} x={x - 3} y={y - 1.2} width="6" height="2.4" rx="1.2" fill={fill} stroke={INK} strokeWidth="0.45" transform={`rotate(${turn} ${x} ${y})`} />
+          ))}
         </svg>
       );
 
@@ -239,6 +285,7 @@ export const CupcakeIllustration = ({
   onChangeToppings = null,
   selectedToppingUid = null,
   onSelectTopping = null,
+  fluid = false,
 }) => {
   const uid = useId().replace(/:/g, '');
   const svgRef = useRef(null);
@@ -282,7 +329,7 @@ export const CupcakeIllustration = ({
     const clamped = clampCupcakeToppingNorm(rawNx, rawNy);
 
     onChangeToppings(
-      toppingsList.map((t) => (t.uid === activeUid ? { ...t, nx: clamped.nx, ny: clamped.ny } : t))
+      toppingsList.map((t) => (t.uid === activeUid ? { ...t, nx: clamped.nx, ny: clamped.ny, moved: true } : t))
     );
   };
 
@@ -303,8 +350,8 @@ export const CupcakeIllustration = ({
     <svg
       ref={svgRef}
       viewBox="0 0 100 116"
-      width={82 * scale}
-      height={95 * scale}
+      width={fluid ? '100%' : 82 * scale}
+      height={fluid ? undefined : 95 * scale}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
@@ -398,19 +445,30 @@ export const CupcakeIllustration = ({
         />
       )}
 
-      {/* Optional Botanical Flower Garnish */}
+      {/* Flag pick, planted behind the toppings and leaning away from them */}
+      {cupcake?.flagText && (
+        <g transform={`translate(0, ${bounds.cy - bounds.ry})`} style={{ pointerEvents: 'none' }}>
+          <line x1="35" y1={bounds.ry} x2="27" y2="-22" stroke="#8C6D46" strokeWidth="1.5" strokeLinecap="round" />
+          <rect x="3" y="-33" width="42" height="14" rx="4" fill="#FAF5EC" stroke={INK} strokeWidth="0.9" />
+          <text x="24" y="-23.6" textAnchor="middle" fontSize="6.8" fontWeight="700" fill="#561D2B">
+            {cupcake.flagText.slice(0, 9)}
+          </text>
+        </g>
+      )}
+
+      {/* Botanical garnish tucked on the frosting's lower right rim, clear of the toppings */}
       {cupcake?.floralAccentId && (
-        <g transform={`translate(${bounds.cx + 15}, ${bounds.cy + 3}) rotate(14) translate(-13, -13)`} style={{ pointerEvents: 'none' }}>
+        <g transform="translate(75, 61) rotate(14) translate(-13, -13)" style={{ pointerEvents: 'none' }}>
           <FlowerVector id={cupcake.floralAccentId} withStem={false} scale={0.33} />
         </g>
       )}
 
-      {/* Toppings Anchored Flush Onto Frosting Dome */}
-      {toppingsList.map((item) => {
+      {/* Toppings rest on the frosting, front ones drawn over back ones */}
+      {[...toppingsList].sort((a, b) => a.ny - b.ny).map((item) => {
         const tx = bounds.cx + item.nx * bounds.rx;
         const ty = bounds.cy + item.ny * bounds.ry;
         const meta = TOPPING_META[item.id] || { w: 24, h: 24, anchorY: 0.6 };
-        const topScale = 0.72;
+        const topScale = Math.min(1.1, TOPPING_SIZE[Math.min(toppingsList.length, 4)] / Math.max(meta.w, meta.h));
         const offX = -(meta.w * topScale) / 2;
         const offY = -(meta.h * topScale) * meta.anchorY;
         const isSel = isInteractive && selectedToppingUid === item.uid;
@@ -437,7 +495,9 @@ export const CupcakeIllustration = ({
                 pointerEvents="all"
               />
             )}
-            <ellipse cx="0" cy="1.2" rx={meta.w * 0.25} ry="2.2" fill="rgba(42, 30, 27, 0.16)" />
+            {!meta.flat && (
+              <ellipse cx="0" cy="0.6" rx={meta.w * topScale * 0.3} ry="1.8" fill="rgba(42, 30, 27, 0.2)" />
+            )}
             {isSel && (
               <circle
                 cx="0"
@@ -455,17 +515,6 @@ export const CupcakeIllustration = ({
           </g>
         );
       })}
-
-      {/* Optional Flag Topper Message anchored directly into frosting */}
-      {cupcake?.flagText && (
-        <g transform={`translate(${bounds.cx - 18}, ${bounds.cy - 22})`} style={{ pointerEvents: 'none' }}>
-          <line x1="8" y1="6" x2="12" y2="28" stroke="#8C6D46" strokeWidth="1.4" />
-          <rect x="0" y="-2" width="38" height="14" rx="4" fill="#FAF5EC" stroke={INK} strokeWidth="0.9" />
-          <text x="19" y="8" textAnchor="middle" fontSize="6.5" fontWeight="700" fill="#561D2B">
-            {cupcake.flagText.slice(0, 9)}
-          </text>
-        </g>
-      )}
     </svg>
   );
 };
@@ -495,35 +544,35 @@ export const LayeredCupcakeScene = ({
   const basePlateY = 352;
 
   const slots = isSingle
-    ? [{ svgX: 190, svgY: basePlateY + 4, itemScale: 1.25 }]
+    ? [{ svgX: 190, svgY: basePlateY + 4, itemScale: 2 }]
     : isTrio
     ? [
-        { svgX: 190, svgY: topPlateY + 2, itemScale: 0.94 },
-        { svgX: 120, svgY: basePlateY + 5, itemScale: 1.0 },
-        { svgX: 260, svgY: basePlateY + 5, itemScale: 1.0 },
+        { svgX: 190, svgY: topPlateY + 2, itemScale: 1.4 },
+        { svgX: 120, svgY: basePlateY + 5, itemScale: 1.5 },
+        { svgX: 260, svgY: basePlateY + 5, itemScale: 1.5 },
       ]
     : isSix
     ? [
-        { svgX: 142, svgY: topPlateY + 3, itemScale: 0.88 },
-        { svgX: 238, svgY: topPlateY + 3, itemScale: 0.88 },
-        { svgX: 78, svgY: basePlateY + 3, itemScale: 0.95 },
-        { svgX: 152, svgY: basePlateY + 8, itemScale: 0.95 },
-        { svgX: 228, svgY: basePlateY + 8, itemScale: 0.95 },
-        { svgX: 302, svgY: basePlateY + 3, itemScale: 0.95 },
+        { svgX: 142, svgY: topPlateY + 3, itemScale: 1.28 },
+        { svgX: 238, svgY: topPlateY + 3, itemScale: 1.28 },
+        { svgX: 78, svgY: basePlateY + 3, itemScale: 1.24 },
+        { svgX: 152, svgY: basePlateY + 8, itemScale: 1.24 },
+        { svgX: 228, svgY: basePlateY + 8, itemScale: 1.24 },
+        { svgX: 302, svgY: basePlateY + 3, itemScale: 1.24 },
       ]
     : [
-        { svgX: 150, svgY: topPlateY + 2, itemScale: 0.72 },
-        { svgX: 230, svgY: topPlateY + 2, itemScale: 0.72 },
-        { svgX: 100, svgY: midPlateY + 2, itemScale: 0.78 },
-        { svgX: 158, svgY: midPlateY + 5, itemScale: 0.78 },
-        { svgX: 222, svgY: midPlateY + 5, itemScale: 0.78 },
-        { svgX: 280, svgY: midPlateY + 2, itemScale: 0.78 },
-        { svgX: 62, svgY: basePlateY + 2, itemScale: 0.82 },
-        { svgX: 112, svgY: basePlateY + 6, itemScale: 0.82 },
-        { svgX: 162, svgY: basePlateY + 8, itemScale: 0.82 },
-        { svgX: 218, svgY: basePlateY + 8, itemScale: 0.82 },
-        { svgX: 268, svgY: basePlateY + 6, itemScale: 0.82 },
-        { svgX: 318, svgY: basePlateY + 2, itemScale: 0.82 },
+        { svgX: 150, svgY: topPlateY + 2, itemScale: 1.08 },
+        { svgX: 230, svgY: topPlateY + 2, itemScale: 1.08 },
+        { svgX: 100, svgY: midPlateY + 2, itemScale: 1.02 },
+        { svgX: 158, svgY: midPlateY + 5, itemScale: 1.02 },
+        { svgX: 222, svgY: midPlateY + 5, itemScale: 1.02 },
+        { svgX: 280, svgY: midPlateY + 2, itemScale: 1.02 },
+        { svgX: 62, svgY: basePlateY + 2, itemScale: 0.94 },
+        { svgX: 112, svgY: basePlateY + 6, itemScale: 0.94 },
+        { svgX: 162, svgY: basePlateY + 8, itemScale: 0.94 },
+        { svgX: 218, svgY: basePlateY + 8, itemScale: 0.94 },
+        { svgX: 268, svgY: basePlateY + 6, itemScale: 0.94 },
+        { svgX: 318, svgY: basePlateY + 2, itemScale: 0.94 },
       ];
 
   const hasCloche = packagingId === 'floral_cloche';
@@ -612,6 +661,14 @@ export const LayeredCupcakeScene = ({
             </g>
           )}
 
+          {packagingId === 'ribbon_tray' && (
+            <g transform="translate(190, 392)">
+              <g transform="translate(-54, -34)">
+                <RibbonBow ribbonId="satin_blush" scale={0.75} />
+              </g>
+            </g>
+          )}
+
           {hasCloche && (
             <path
               d="M 24 358 C 24 110 72 34 190 34 C 308 34 356 110 356 358 Z"
@@ -638,6 +695,7 @@ export const LayeredCupcakeScene = ({
                     position: 'absolute',
                     left: `${leftPct}%`,
                     top: `${topPct}%`,
+                    width: `${((82 * slot.itemScale) / 380) * 100}%`,
                     transform: 'translate(-50%, -94%)',
                     zIndex: 20 + Math.round(slot.svgY),
                     pointerEvents: 'none',
@@ -646,13 +704,14 @@ export const LayeredCupcakeScene = ({
                   <motion.button
                     type="button"
                     initial={{ opacity: 0, scale: 0.6, y: -12 }}
-                    animate={{ opacity: 1, scale: slot.itemScale, y: 0 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.5 }}
                     transition={{ type: 'spring', stiffness: 300, damping: 22, delay: idx * 0.03 }}
                     onClick={() => onSelectCupcake && onSelectCupcake(idx)}
                     aria-label={`Select cupcake ${idx + 1}`}
                     style={{
                       position: 'relative',
+                      width: '100%',
                       transformOrigin: '50% 94%',
                       background: 'none',
                       border: 'none',
@@ -683,7 +742,7 @@ export const LayeredCupcakeScene = ({
                         #{idx + 1}
                       </span>
                     )}
-                    <CupcakeIllustration cupcake={cupcake} index={idx} scale={1} />
+                    <CupcakeIllustration cupcake={cupcake} index={idx} fluid />
                   </motion.button>
                 </div>
               );

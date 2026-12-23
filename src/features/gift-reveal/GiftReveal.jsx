@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { getPublicGift, recordGiftOpen, submitGiftReaction } from '../../lib/giftsApi';
+import { decodeGift } from '../../lib/giftLink';
 import { LayeredBouquetScene } from '../../components/studio/LayeredBouquetScene';
 import { LayeredCupcakeScene } from '../../components/studio/dessertAssets';
 import { FlowerVector, RibbonBow } from '../../components/studio/floralAssets';
@@ -21,7 +21,6 @@ import {
   Clock,
   ArrowRight,
   Download,
-  WifiOff,
 } from 'lucide-react';
 
 // Subtle floating 2D botanical petals overlay (GPU transform/opacity only)
@@ -57,6 +56,18 @@ const FloatingPetals = () => {
   );
 };
 
+// /gift/<slug> links came from a database that no longer exists
+const OLD_LINK = {
+  status: 'not_found',
+  message: 'This is an older gift link that can no longer be opened. Ask the sender to create a new one.',
+};
+
+const REACTIONS = [
+  { id: 'love', label: 'Love it', Icon: Heart },
+  { id: 'smile', label: 'Made me smile', Icon: Smile },
+  { id: 'delighted', label: 'So thoughtful', Icon: Sparkles },
+];
+
 export const GiftReveal = ({ slug }) => {
   const navigate = useNavigate();
 
@@ -72,7 +83,6 @@ export const GiftReveal = ({ slug }) => {
 
   const [selectedReaction, setSelectedReaction] = useState(null);
   const [thankYouNote, setThankYouNote] = useState('');
-  const [thankYouSent, setThankYouSent] = useState(false);
 
   // Audio off by default (no autoplay)
   const [isMuted, setIsMuted] = useState(true);
@@ -103,27 +113,37 @@ export const GiftReveal = ({ slug }) => {
     setLoading(true);
     setPasscodeError(null);
     try {
-      const res = await getPublicGift(slug, enteredPasscode);
+      const res = slug === 'open'
+        ? await decodeGift(window.location.hash.slice(1), enteredPasscode)
+        : OLD_LINK;
       setGiftState(res.status);
       // Save metadata across scheduled / passcode_required / success states so reveal_at displays cleanly
       if (res) {
         setGiftData(res);
       }
-      if (res.status === 'success') {
-        recordGiftOpen(slug);
-      } else if (res.status === 'passcode_invalid') {
+      if (res.status === 'passcode_invalid') {
         setPasscodeError(res.message || 'Incorrect passcode. Please try again.');
       }
     } catch (err) {
       console.error('Error fetching public gift:', err);
-      setGiftState('network_error');
+      setGiftState('not_found');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (slug) loadGift();
+    if (!slug) return;
+    loadGift();
+    // Opening a second gift link in the same tab only changes the #fragment
+    const openNewLink = () => {
+      setRevealStage(0);
+      setIsLetterOpen(false);
+      setPasscodeInput('');
+      loadGift();
+    };
+    window.addEventListener('hashchange', openNewLink);
+    return () => window.removeEventListener('hashchange', openNewLink);
   }, [slug]);
 
   const triggerConfetti = () => {
@@ -203,22 +223,30 @@ export const GiftReveal = ({ slug }) => {
     ctx.fillText(`With love from ${giftData.sender_name || 'Someone Special'}`, 400, Math.max(y + 60, 480));
 
     const link = document.createElement('a');
-    link.download = `petal-and-crumb-${slug}.png`;
+    link.download = `petal-and-crumb-gift.png`;
     link.href = canvas.toDataURL('image/png');
     link.click();
   };
 
-  const handleReaction = async (reaction) => {
+  const handleReaction = (reaction) => {
     setSelectedReaction(reaction);
-    await submitGiftReaction(slug, reaction, thankYouNote);
     triggerConfetti();
   };
 
+  // Replies go through the recipient's own messaging app
   const handleSendThankYou = async (e) => {
     e.preventDefault();
-    if (!selectedReaction && !thankYouNote.trim()) return;
-    await submitGiftReaction(slug, selectedReaction || 'love', thankYouNote);
-    setThankYouSent(true);
+    const reaction = REACTIONS.find((r) => r.id === selectedReaction)?.label;
+    const text = [reaction && `${reaction}!`, thankYouNote.trim()].filter(Boolean).join(' ') || 'Thank you for my gift!';
+    if (navigator.share) {
+      try {
+        await navigator.share({ text });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
   };
 
   if (loading) {
@@ -309,39 +337,6 @@ export const GiftReveal = ({ slug }) => {
     );
   }
 
-  if (giftState === 'network_error') {
-    return (
-      <div style={{ minHeight: '100vh', background: '#FAF7F0', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
-        <div style={{ maxWidth: '440px', width: '100%', background: '#FFFFFF', padding: '40px 32px', borderRadius: '20px', textAlign: 'center', border: '1px solid #EADBCC', boxShadow: '0 16px 36px rgba(86,29,43,0.06)' }}>
-          <WifiOff size={40} color="#B8596E" style={{ margin: '0 auto 14px' }} />
-          <h1 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.8rem', color: '#561D2B', fontWeight: 400 }}>
-            Connection Error
-          </h1>
-          <p style={{ color: '#655A5B', fontSize: '0.9rem', marginTop: '10px', lineHeight: 1.55 }}>
-            {giftData?.message || 'We could not reach the Petal & Crumb server to load this gift. Please verify network connectivity or backend configuration.'}
-          </p>
-          <button
-            type="button"
-            onClick={() => loadGift()}
-            style={{
-              marginTop: '20px',
-              background: '#561D2B',
-              color: '#FAF7F0',
-              border: 'none',
-              padding: '10px 24px',
-              borderRadius: '9999px',
-              fontWeight: 700,
-              cursor: 'pointer',
-              minHeight: '42px',
-            }}
-          >
-            Retry Connection
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   if (giftState === 'disabled' || giftState === 'expired' || giftState === 'not_found' || giftState === 'invalid_link' || !giftData || giftData.status !== 'success') {
     const title =
       giftState === 'disabled'
@@ -407,7 +402,7 @@ export const GiftReveal = ({ slug }) => {
         minHeight: '100vh',
         background: 'radial-gradient(circle at 50% 25%, #FFFDF9 0%, #FAF2E9 100%)',
         position: 'relative',
-        padding: '36px 18px 84px',
+        padding: '68px 18px 84px',
         overflow: 'hidden',
       }}
     >
@@ -709,11 +704,7 @@ export const GiftReveal = ({ slug }) => {
                 </h3>
 
                 <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                  {[
-                    { id: 'love', label: 'Love it', Icon: Heart },
-                    { id: 'smile', label: 'Made me smile', Icon: Smile },
-                    { id: 'delighted', label: 'So thoughtful', Icon: Sparkles },
-                  ].map(({ id, label, Icon }) => (
+                  {REACTIONS.map(({ id, label, Icon }) => (
                     <button
                       key={id}
                       type="button"
@@ -739,8 +730,7 @@ export const GiftReveal = ({ slug }) => {
                   ))}
                 </div>
 
-                {!thankYouSent ? (
-                  <form onSubmit={handleSendThankYou} style={{ marginTop: '14px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <form onSubmit={handleSendThankYou} style={{ marginTop: '14px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                     <input
                       type="text"
                       placeholder="Write a thank-you note back..."
@@ -768,12 +758,7 @@ export const GiftReveal = ({ slug }) => {
                       <Send size={13} />
                       <span>Send</span>
                     </button>
-                  </form>
-                ) : (
-                  <div style={{ marginTop: '12px', color: '#355338', fontSize: '0.85rem', fontWeight: 600 }}>
-                    Your thank-you reply has been sent.
-                  </div>
-                )}
+                </form>
               </div>
 
               {/* FOOTER CTAs */}

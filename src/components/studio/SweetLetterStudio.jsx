@@ -22,6 +22,8 @@ export const SweetLetterStudio = ({
   const [isDrawing, setIsDrawing] = useState(false);
   const [envelopePreviewOpen, setEnvelopePreviewOpen] = useState(false);
   const canvasRef = useRef(null);
+  // Kept as pen strokes, not a bitmap, so the signature adds little to the gift link's length
+  const strokesRef = useRef([]);
 
   const activePaper = LETTER_PAPERS_CONFIG.find(p => p.id === paperId) || LETTER_PAPERS_CONFIG[0];
   const activeSeal = WAX_SEALS_CONFIG.find(s => s.id === waxSealId) || WAX_SEALS_CONFIG[0];
@@ -43,13 +45,24 @@ export const SweetLetterStudio = ({
     }
   }, [signatureType, activePaper]);
 
+  // The canvas is stretched to its column, so convert screen position to canvas pixels
+  const toCanvasPoint = (e, canvas) => {
+    const rect = canvas.getBoundingClientRect();
+    return [
+      Math.round(((e.clientX - rect.left) / rect.width) * canvas.width),
+      Math.round(((e.clientY - rect.top) / rect.height) * canvas.height),
+    ];
+  };
+
   const startDrawing = (e) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
+    canvas.setPointerCapture?.(e.pointerId);
+    const point = toCanvasPoint(e, canvas);
     const ctx = canvas.getContext('2d');
     ctx.beginPath();
-    ctx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+    ctx.moveTo(...point);
+    strokesRef.current.push([point]);
     setIsDrawing(true);
   };
 
@@ -57,17 +70,22 @@ export const SweetLetterStudio = ({
     if (!isDrawing) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
+    const point = toCanvasPoint(e, canvas);
     const ctx = canvas.getContext('2d');
-    ctx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
+    ctx.lineTo(...point);
     ctx.stroke();
+    const stroke = strokesRef.current[strokesRef.current.length - 1];
+    const last = stroke[stroke.length - 1];
+    if (Math.hypot(point[0] - last[0], point[1] - last[1]) >= 3) stroke.push(point);
   };
 
   const stopDrawing = () => {
     if (isDrawing && canvasRef.current) {
       setIsDrawing(false);
-      const dataUrl = canvasRef.current.toDataURL();
-      updateField('signatureSvg', dataUrl);
+      const { width, height } = canvasRef.current;
+      const path = strokesRef.current.map((pts) => `M${pts.map((pt) => pt.join(' ')).join('L')}`).join('');
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}"><path d="${path}" fill="none" stroke="${activePaper.textColor || '#3A281E'}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      updateField('signatureSvg', `data:image/svg+xml,${encodeURIComponent(svg)}`);
     }
   };
 
@@ -76,6 +94,7 @@ export const SweetLetterStudio = ({
       const canvas = canvasRef.current;
       const ctx = canvas.getContext('2d');
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+      strokesRef.current = [];
       updateField('signatureSvg', '');
     }
   };
@@ -87,7 +106,7 @@ export const SweetLetterStudio = ({
         <div className="letter-controls" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <div>
             <span style={{ fontSize: '0.8rem', fontWeight: 600, textTransform: 'uppercase', color: '#B8596E', letterSpacing: '1px' }}>
-              Step 5 • The Emotional Centerpiece
+              The Emotional Centerpiece
             </span>
             <h3 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.8rem', color: '#561D2B', marginTop: '4px' }}>
               Write a Sweet Letter
@@ -326,7 +345,7 @@ export const SweetLetterStudio = ({
                     cursor: 'pointer',
                   }}
                 >
-                  Draw with Cursor
+                  Draw it
                 </button>
               </div>
             </div>
@@ -337,10 +356,10 @@ export const SweetLetterStudio = ({
                   ref={canvasRef}
                   width={320}
                   height={80}
-                  onMouseDown={startDrawing}
-                  onMouseMove={draw}
-                  onMouseUp={stopDrawing}
-                  onMouseLeave={stopDrawing}
+                  onPointerDown={startDrawing}
+                  onPointerMove={draw}
+                  onPointerUp={stopDrawing}
+                  onPointerCancel={stopDrawing}
                   style={{
                     border: '1px dashed #B8596E',
                     borderRadius: '8px',
@@ -348,6 +367,7 @@ export const SweetLetterStudio = ({
                     cursor: 'crosshair',
                     display: 'block',
                     width: '100%',
+                    touchAction: 'none',
                   }}
                 />
                 <button

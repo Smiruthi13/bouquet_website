@@ -1,16 +1,19 @@
-# React + Vite
+# Petal & Crumb
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Design a digital bouquet or a stand of cupcakes, add a note, and share it as a link that opens with an animated reveal.
 
-Currently, two official plugins are available:
+```bash
+npm install
+npm run dev     # local site
+npm test        # tests
+npm run build   # production build in dist/
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## How sharing works
 
-## React Compiler
+There is no backend and no sign-in. The whole gift is compressed into the part of the link after `#`
+(see `src/lib/giftLink.js`), so anyone with the full link can open it on any device.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+- A passcode encrypts the gift (AES-GCM). Short PINs can still be guessed.
+- A scheduled reveal is only enforced by the page, so treat it as a surprise, not as security.
+- Links made on `localhost` only open on that computer. Create gifts on the live site to share them.

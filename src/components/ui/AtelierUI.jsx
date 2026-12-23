@@ -11,6 +11,7 @@ import {
   AlertTriangle,
   ExternalLink,
   Share2,
+  MessageCircle,
 } from 'lucide-react';
 import { QrCodeSvg } from '../../lib/qrCode';
 
@@ -61,9 +62,6 @@ export const StudioHeaderBar = ({
         background: 'rgba(255, 255, 255, 0.94)',
         backdropFilter: 'blur(10px)',
         padding: '14px 20px',
-        position: 'sticky',
-        top: 0,
-        zIndex: 80,
       }}
     >
       <div
@@ -126,8 +124,7 @@ export const StudioHeaderBar = ({
                     background: isCurrent ? '#FFFFFF' : 'transparent',
                     boxShadow: isCurrent ? '0 2px 8px rgba(86,29,43,0.08)' : 'none',
                     cursor: allowed ? 'pointer' : 'not-allowed',
-                    opacity: isPast || isCurrent ? 1 : 0.55,
-                    border: 'none',
+                                        border: 'none',
                     minHeight: '32px',
                   }}
                 >
@@ -137,7 +134,7 @@ export const StudioHeaderBar = ({
                       height: '22px',
                       borderRadius: '50%',
                       background: isCurrent ? '#561D2B' : isPast ? '#6D886E' : '#DED3C4',
-                      color: '#FFFFFF',
+                      color: isCurrent || isPast ? '#FFFFFF' : '#561D2B',
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -241,20 +238,21 @@ export const ShareGiftPanel = ({
   revealAt,
   onRevealAtChange,
   savedGift,
-  isEditing,
   isSaving,
   saveError,
   onSave,
   onNavigateGift,
-  onNavigateDashboard,
-  saveButtonLabel = 'Save & Generate Gift Link',
+  saveButtonLabel = 'Create Gift Link',
 }) => {
   const [copied, setCopied] = useState(false);
 
   const publicOrigin =
     import.meta.env.VITE_PUBLIC_SITE_URL?.replace(/\/$/, '') ||
     (typeof window !== 'undefined' ? window.location.origin : '');
-  const shareUrl = savedGift ? `${publicOrigin}/gift/${savedGift.public_slug}` : '';
+  const shareUrl = savedGift ? `${publicOrigin}${savedGift.path}` : '';
+
+  const isLocalOnly = /^https?:\/\/(localhost|127\.|\[::1\])/.test(publicOrigin);
+  const whatsAppUrl = `https://wa.me/?text=${encodeURIComponent(`I made something special for you. Tap to open it: ${shareUrl}`)}`;
 
   const copyLink = async () => {
     if (!shareUrl) return;
@@ -395,11 +393,16 @@ export const ShareGiftPanel = ({
             <Check size={20} />
           </div>
           <h4 style={{ fontFamily: 'DM Serif Display, serif', fontSize: '1.35rem', color: '#561D2B', fontWeight: 400 }}>
-            {isEditing ? 'Creation Updated' : 'Your Gift Link Is Ready'}
+            Your Gift Link Is Ready
           </h4>
           <p style={{ fontSize: '0.83rem', color: '#655A5B', marginTop: '4px' }}>
-            Saved persistently. Recipients can open this link in any browser or device without signing in.
+            Your whole gift is packed inside this link, so it opens on any phone or computer. Copy all of it: it is long on purpose.
           </p>
+          {isLocalOnly && (
+            <p role="note" style={{ fontSize: '0.8rem', color: '#7E1A2D', marginTop: '8px', fontWeight: 600 }}>
+              You are running the site on your own computer, so this link only opens here. Create the gift on the live site to share it.
+            </p>
+          )}
 
           <div
             style={{
@@ -444,7 +447,7 @@ export const ShareGiftPanel = ({
           </div>
 
           <div style={{ margin: '14px 0' }}>
-            <QrCodeSvg value={shareUrl} size={138} />
+            <QrCodeSvg value={shareUrl} />
           </div>
 
           <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap', marginTop: '14px' }}>
@@ -469,6 +472,10 @@ export const ShareGiftPanel = ({
               <ExternalLink size={14} />
               <span>Open Reveal</span>
             </button>
+            <a className="share-whatsapp-btn" href={whatsAppUrl} target="_blank" rel="noopener noreferrer">
+              <MessageCircle size={14} />
+              <span>Send on WhatsApp</span>
+            </a>
             {typeof navigator !== 'undefined' && navigator.share && (
               <button
                 type="button"
@@ -492,23 +499,6 @@ export const ShareGiftPanel = ({
                 <span>Share</span>
               </button>
             )}
-            <button
-              type="button"
-              onClick={onNavigateDashboard}
-              style={{
-                background: '#FFFFFF',
-                color: '#561D2B',
-                border: '1px solid #D6C7B7',
-                padding: '10px 16px',
-                borderRadius: '9999px',
-                fontSize: '0.84rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-                minHeight: '42px',
-              }}
-            >
-              My Creations
-            </button>
           </div>
         </motion.div>
       ) : (
@@ -537,7 +527,7 @@ export const ShareGiftPanel = ({
           }}
         >
           <Sparkles size={17} />
-          <span>{isSaving ? 'Saving Creation...' : isEditing ? 'Update Saved Gift' : saveButtonLabel}</span>
+          <span>{isSaving ? 'Creating link...' : saveButtonLabel}</span>
         </motion.button>
       )}
     </div>

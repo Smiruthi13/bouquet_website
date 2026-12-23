@@ -4,6 +4,7 @@ import { useNavigate } from '../../lib/router';
 import { OCCASIONS_CONFIG } from '../../config/occasions.config';
 import { FlowerVector, FoliageVector } from '../../components/studio/floralAssets';
 import { CupcakeIllustration } from '../../components/studio/dessertAssets';
+import { LayeredBouquetScene } from '../../components/studio/LayeredBouquetScene';
 import { Sparkles, ArrowRight } from 'lucide-react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -11,6 +12,13 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger);
 }
+
+const HERO_FLOWERS = [
+  { id: 'peony', qty: 3 },
+  { id: 'rose', qty: 3 },
+  { id: 'ranunculus', qty: 2 },
+  { id: 'daisy', qty: 2 },
+];
 
 // Crisp Percentage Loader (opaque solid curtain until complete — zero overlap bleed!)
 const CinematicLoader = ({ onComplete }) => {
@@ -131,7 +139,6 @@ export const LandingPage = () => {
   const heroRef = useRef(null);
   const heroBouquetRef = useRef(null);
   const bgParallaxRef = useRef(null);
-  const midParallaxRef = useRef(null);
   const storySectionRef = useRef(null);
   const storyLeftRef = useRef(null);
   const storyRightRef = useRef(null);
@@ -158,9 +165,6 @@ export const LandingPage = () => {
       curY += (targetY - curY) * 0.05;
       if (bgParallaxRef.current) {
         bgParallaxRef.current.style.transform = `translate3d(${curX * -8}px, ${curY * -8}px, 0)`;
-      }
-      if (midParallaxRef.current) {
-        midParallaxRef.current.style.transform = `translate3d(${curX * -16}px, ${curY * -16}px, 0)`;
       }
       if (heroBouquetRef.current) {
         heroBouquetRef.current.style.transform = `translate3d(${curX * 10}px, ${curY * 10}px, 0)`;
@@ -265,8 +269,7 @@ export const LandingPage = () => {
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          textAlign: 'center',
-          padding: '64px 24px 80px',
+          padding: '48px 24px 64px',
           overflow: 'hidden',
           background: 'radial-gradient(ellipse at 50% 35%, #FFFDF9 0%, #FAF3E9 70%, #F2E7D8 100%)',
         }}
@@ -300,57 +303,9 @@ export const LandingPage = () => {
           />
         </div>
 
-        {/* Midground Crisp Drifting Botanical Sprigs */}
-        <div
-          ref={midParallaxRef}
-          style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden', willChange: 'transform' }}
-        >
-          <div className="bokeh-midground-particle" style={{ position: 'absolute', top: '16%', left: '10%', opacity: 0.78 }}>
-            <FlowerVector id="orchid" scale={0.72} withStem={true} />
-          </div>
-          <div className="bokeh-midground-particle" style={{ position: 'absolute', top: '22%', right: '11%', opacity: 0.8, animationDelay: '2s' }}>
-            <FlowerVector id="tulip" scale={0.74} withStem={true} />
-          </div>
-          <div className="bokeh-midground-particle" style={{ position: 'absolute', bottom: '18%', left: '14%', opacity: 0.75, animationDelay: '3.5s' }}>
-            <FlowerVector id="daisy" scale={0.68} withStem={true} />
-          </div>
-          <div className="bokeh-midground-particle" style={{ position: 'absolute', bottom: '20%', right: '14%', opacity: 0.76, animationDelay: '1.4s' }}>
-            <FlowerVector id="lavender" scale={0.74} withStem={true} />
-          </div>
-        </div>
-
-        {/* Centerpiece Hand-Inked Watercolour Botanical Cluster */}
-        <div
-          ref={heroBouquetRef}
-          className="breathe-gentle"
-          style={{
-            position: 'relative',
-            zIndex: 10,
-            margin: '0 auto 24px',
-            willChange: 'transform',
-          }}
-        >
-          <div style={{ position: 'relative', width: '310px', height: '190px', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div className="botanical-sway-counter" style={{ position: 'absolute', left: '16px', top: '12px', transform: 'rotate(-24deg)' }}>
-              <FoliageVector id="eucalyptus" color="#6E8B78" scale={0.82} />
-            </div>
-            <div className="botanical-sway" style={{ position: 'absolute', right: '16px', top: '12px', transform: 'rotate(24deg)' }}>
-              <FoliageVector id="olive_leaves" color="#6C7D5A" scale={0.82} />
-            </div>
-            <div className="botanical-sway-counter" style={{ position: 'absolute', left: '46px', bottom: '12px', transform: 'rotate(-16deg)', zIndex: 3 }}>
-              <FlowerVector id="rose" scale={0.96} withStem={true} />
-            </div>
-            <div className="botanical-sway" style={{ position: 'relative', zIndex: 5 }}>
-              <FlowerVector id="peony" scale={1.14} withStem={true} />
-            </div>
-            <div className="botanical-sway-counter" style={{ position: 'absolute', right: '46px', bottom: '12px', transform: 'rotate(16deg)', zIndex: 4 }}>
-              <FlowerVector id="ranunculus" scale={0.95} withStem={true} />
-            </div>
-          </div>
-        </div>
-
         {/* Typography & CTA */}
-        <div style={{ maxWidth: '840px', margin: '0 auto', position: 'relative', zIndex: 20 }}>
+        <div className="hero-grid">
+        <div className="hero-copy">
           <div
             className="hero-tag-pill"
             style={{
@@ -373,7 +328,7 @@ export const LandingPage = () => {
           <h1
             style={{
               fontFamily: 'DM Serif Display, Cormorant Garamond, Georgia, serif',
-              fontSize: 'clamp(2.4rem, 5.5vw, 4.2rem)',
+              fontSize: 'clamp(2.4rem, 5vw, 4rem)',
               color: '#3E121E',
               lineHeight: 1.14,
               letterSpacing: '-0.015em',
@@ -397,14 +352,14 @@ export const LandingPage = () => {
               fontSize: 'clamp(0.98rem, 1.9vw, 1.18rem)',
               color: '#655A5B',
               maxWidth: '610px',
-              margin: '0 auto 32px',
+              margin: '0 0 32px',
               lineHeight: 1.6,
             }}
           >
             Compose botanical watercolour bouquets and hand-piped tiered cupcakes — delivered with a memorable animated reveal.
           </p>
 
-          <div style={{ display: 'flex', gap: '14px', justifyContent: 'center', flexWrap: 'wrap' }}>
+          <div className="hero-actions">
             <motion.button
               type="button"
               whileHover={{ y: -2 }}
@@ -456,6 +411,25 @@ export const LandingPage = () => {
               <ArrowRight size={17} />
             </motion.button>
           </div>
+        </div>
+        {/* A finished gift, drawn by the same components the studios use */}
+        <div ref={heroBouquetRef} className="hero-showcase" aria-hidden="true">
+          <LayeredBouquetScene
+            flowers={HERO_FLOWERS}
+            foliageId="eucalyptus"
+            wrappingId="blush_pink"
+            ribbonId="burgundy_velvet"
+            arrangementStyle="round"
+            seed={42}
+            interactive={false}
+          />
+          <div className="hero-cupcake hero-cupcake-left">
+            <CupcakeIllustration cupcake={{ frostingId: 'strawberry_cream', pipingStyle: 'swirl', toppingId: 'strawberries' }} fluid />
+          </div>
+          <div className="hero-cupcake hero-cupcake-right">
+            <CupcakeIllustration cupcake={{ frostingId: 'pistachio_sage', pipingStyle: 'rosette', toppingId: 'cherries', linerColor: '#F8F4EC' }} fluid />
+          </div>
+        </div>
         </div>
       </section>
 
@@ -522,7 +496,7 @@ export const LandingPage = () => {
             Two Dedicated Studios
           </h2>
           <p style={{ color: '#655A5B', fontSize: '1rem', maxWidth: '540px', margin: '8px auto 0' }}>
-            Every department shares one unified botanical palette and craftsmanship.
+            Pick flowers or cupcakes. Both come with a personal note and an animated reveal.
           </p>
         </div>
 
@@ -621,7 +595,7 @@ export const LandingPage = () => {
             {[
               { num: '01', title: 'Compose', desc: 'Pick bespoke watercolour blooms or hand-piped tiered cupcakes with live visual previews.' },
               { num: '02', title: 'Personalise', desc: 'Style foliage, wrappings, custom toppings, and pen a wax-sealed handwritten letter.' },
-              { num: '03', title: 'Generate Link', desc: 'Save persistently and receive an unguessable URL with optional passcode lock or scheduled reveal.' },
+              { num: '03', title: 'Share the Link', desc: 'Get a private link straight away, no account needed. Add a passcode or a reveal date if you like.' },
               { num: '04', title: 'Delight', desc: 'Recipients unbox their gift anywhere in the world — watching stems bloom & unfolding your personal letter.' },
             ].map((step) => (
               <div
@@ -665,7 +639,7 @@ export const LandingPage = () => {
               key={occ.id}
               type="button"
               whileHover={{ y: -3 }}
-              onClick={() => navigate('/create/bouquet')}
+              onClick={() => navigate(`/create/bouquet?occasion=${occ.id}`)}
               style={{
                 textAlign: 'left',
                 background: '#FFFFFF',
@@ -751,9 +725,8 @@ export const LandingPage = () => {
             </p>
           </div>
           <div style={{ display: 'flex', gap: '22px', fontSize: '0.86rem', flexWrap: 'wrap' }}>
-            <span style={{ cursor: 'pointer', color: '#F7E4E6' }} onClick={() => navigate('/create/bouquet')}>Bouquet Studio</span>
-            <span style={{ cursor: 'pointer', color: '#F7E4E6' }} onClick={() => navigate('/create/dessert/cupcake')}>Cupcake Studio</span>
-            <span style={{ cursor: 'pointer', color: '#F7E4E6' }} onClick={() => navigate('/my-creations')}>My Creations</span>
+            <button type="button" style={{ color: '#F7E4E6' }} onClick={() => navigate('/create/bouquet')}>Bouquet Studio</button>
+            <button type="button" style={{ color: '#F7E4E6' }} onClick={() => navigate('/create/dessert/cupcake')}>Cupcake Studio</button>
           </div>
         </div>
         <div style={{ maxWidth: '1200px', margin: '36px auto 0', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '20px', textAlign: 'center', fontSize: '0.78rem', color: '#BCA4A8' }}>

@@ -7,12 +7,12 @@ import {
   CupcakeIllustration,
   ToppingVector,
   normalizeCupcakeToppings,
-  clampCupcakeToppingNorm,
+  arrangeCupcakeToppings,
 } from '../../components/studio/dessertAssets';
 import { FlowerVector } from '../../components/studio/floralAssets';
 import { SweetLetterStudio } from '../../components/studio/SweetLetterStudio';
-import { createGift, updateGift, getGiftById, saveDraft, getDraft } from '../../lib/giftsApi';
-import { useNavigate, useRouter } from '../../lib/router';
+import { createGift, saveDraft, getDraft } from '../../lib/giftsApi';
+import { useNavigate } from '../../lib/router';
 import { StudioHeaderBar, StudioStepFooter, ShareGiftPanel } from '../../components/ui/AtelierUI';
 import { Plus, X, RotateCcw } from 'lucide-react';
 
@@ -23,16 +23,13 @@ const CUPCAKE_STEPS = [
   { id: 4, name: 'Preview & Share' },
 ];
 
-export const CupcakeMaker = ({ currentUser }) => {
+export const CupcakeMaker = () => {
   const navigate = useNavigate();
-  const { query } = useRouter();
-  const editGiftId = query?.edit || null;
 
   const initialDraft = useMemo(() => {
-    if (editGiftId) return null;
     const d = getDraft();
     return d?.giftType === 'dessert' && d.configuration?.dessertType === 'cupcake' ? d.configuration : null;
-  }, [editGiftId]);
+  }, []);
 
   const [currentStep, setCurrentStep] = useState(1);
   const [boxSize, setBoxSize] = useState(() => initialDraft?.cupcakeBox?.boxSize || 6);
@@ -44,7 +41,8 @@ export const CupcakeMaker = ({ currentUser }) => {
     if (initialDraft?.cupcakeBox?.cupcakes) {
       const padded = initialDraft.cupcakeBox.cupcakes.map((c) => ({
         ...c,
-        toppingItems: normalizeCupcakeToppings(c),
+        // Drafts from before the topping layout change are re-seated on the new frosting area
+        toppingItems: arrangeCupcakeToppings(normalizeCupcakeToppings(c), c.pipingStyle),
       }));
       while (padded.length < 12) {
         padded.push({
@@ -52,7 +50,7 @@ export const CupcakeMaker = ({ currentUser }) => {
           frostingId: 'vanilla_buttercream',
           pipingStyle: 'swirl',
           toppingId: 'sprinkles',
-          toppingItems: [{ uid: `pad-${padded.length}`, id: 'sprinkles', nx: 0, ny: -0.25 }],
+          toppingItems: arrangeCupcakeToppings([{ uid: `pad-${padded.length}`, id: 'sprinkles' }], 'swirl'),
           linerColor: '#F8F4EC',
           floralAccentId: '',
           flagText: '',
@@ -61,13 +59,14 @@ export const CupcakeMaker = ({ currentUser }) => {
       return padded;
     }
     return Array.from({ length: 12 }, (_, i) => {
-      const initTopping = i === 0 ? 'cherries' : i === 1 ? 'strawberries' : 'sprinkles';
+      const initTopping = ['cherries', 'strawberries', 'sprinkles', 'blueberries', 'macarons', 'edible_flowers'][i % 6];
+      const pipingStyle = i % 2 === 0 ? 'rosette' : 'swirl';
       return {
         spongeId: 'vanilla',
         frostingId: i % 2 === 0 ? 'strawberry_cream' : 'vanilla_buttercream',
-        pipingStyle: i % 2 === 0 ? 'rosette' : 'swirl',
+        pipingStyle,
         toppingId: initTopping,
-        toppingItems: [{ uid: `init-${i}-${initTopping}`, id: initTopping, nx: 0, ny: -0.28 }],
+        toppingItems: arrangeCupcakeToppings([{ uid: `init-${i}-${initTopping}`, id: initTopping }], pipingStyle),
         linerColor: i % 2 === 0 ? '#EBBEBF' : '#F8F4EC',
         floralAccentId: i === 1 ? 'rose' : '',
         flagText: '',
@@ -93,44 +92,15 @@ export const CupcakeMaker = ({ currentUser }) => {
   );
 
   const [isSaving, setIsSaving] = useState(false);
-  const [savedGift, setSavedGift] = useState(null);
+  const [createdGift, setCreatedGift] = useState(null);
   const [saveError, setSaveError] = useState(null);
   const [passcode, setPasscode] = useState('');
   const [revealAt, setRevealAt] = useState('');
-  const [loadedEditId, setLoadedEditId] = useState(null);
-
-  useEffect(() => {
-    if (!editGiftId || editGiftId === loadedEditId) return;
-    let active = true;
-    getGiftById(editGiftId).then((gift) => {
-      if (!active || !gift) return;
-      const cfg = gift.configuration || {};
-      const box = cfg.cupcakeBox || {};
-      if (box.boxSize) setBoxSize(box.boxSize);
-      if (box.packagingId) setPackagingId(box.packagingId);
-      if (Array.isArray(box.cupcakes) && box.cupcakes.length > 0) {
-        const padded = box.cupcakes.map((c) => ({
-          ...c,
-          toppingItems: normalizeCupcakeToppings(c),
-        }));
-        while (padded.length < 12) {
-          padded.push({ ...padded[0] });
-        }
-        setCupcakes(padded);
-      }
-      if (cfg.letter) setLetterData(cfg.letter);
-      setLoadedEditId(editGiftId);
-    });
-    return () => {
-      active = false;
-    };
-  }, [editGiftId, loadedEditId]);
 
   const activeCupcake = cupcakes[selectedCupcakeIndex] || cupcakes[0];
   const activeToppings = useMemo(() => normalizeCupcakeToppings(activeCupcake), [activeCupcake]);
 
   useEffect(() => {
-    if (editGiftId) return;
     saveDraft('dessert', {
       dessertType: 'cupcake',
       cupcakeBox: {
@@ -140,15 +110,24 @@ export const CupcakeMaker = ({ currentUser }) => {
       },
       letter: letterData,
     });
-  }, [editGiftId, boxSize, packagingId, cupcakes, letterData]);
+  }, [boxSize, packagingId, cupcakes, letterData]);
+
+  // Toppings re-seat themselves when the frosting shape under them changes
+  const applyField = (c, field, value) => ({
+    ...c,
+    [field]: value,
+    ...(field === 'pipingStyle'
+      ? { toppingItems: arrangeCupcakeToppings(normalizeCupcakeToppings(c), value) }
+      : {}),
+  });
 
   const updateActiveCupcake = (field, value) => {
     setCupcakes((prev) => {
       const copy = [...prev];
       if (allSame) {
-        return copy.map((c) => ({ ...c, [field]: value }));
+        return copy.map((c) => applyField(c, field, value));
       }
-      copy[selectedCupcakeIndex] = { ...copy[selectedCupcakeIndex], [field]: value };
+      copy[selectedCupcakeIndex] = applyField(copy[selectedCupcakeIndex], field, value);
       return copy;
     });
   };
@@ -169,70 +148,58 @@ export const CupcakeMaker = ({ currentUser }) => {
 
   const handleAddCupcakeTopping = (topId) => {
     if (activeToppings.length >= 4) return;
-    const offsets = [
-      { nx: 0, ny: -0.28 },
-      { nx: -0.42, ny: 0.12 },
-      { nx: 0.42, ny: 0.14 },
-      { nx: 0, ny: 0.35 },
-    ];
-    const spot = clampCupcakeToppingNorm(
-      offsets[activeToppings.length % offsets.length].nx,
-      offsets[activeToppings.length % offsets.length].ny
-    );
     const uid = `cup-top-${topId}-${Date.now()}-${activeToppings.length}`;
     setSelectedToppingUid(uid);
-    updateActiveCupcakeToppings([...activeToppings, { uid, id: topId, nx: spot.nx, ny: spot.ny }]);
+    updateActiveCupcakeToppings(
+      arrangeCupcakeToppings([...activeToppings, { uid, id: topId }], activeCupcake.pipingStyle)
+    );
   };
 
   const handleRemoveCupcakeTopping = (uid) => {
-    updateActiveCupcakeToppings(activeToppings.filter((t) => t.uid !== uid));
+    updateActiveCupcakeToppings(
+      arrangeCupcakeToppings(activeToppings.filter((t) => t.uid !== uid), activeCupcake.pipingStyle)
+    );
     if (selectedToppingUid === uid) setSelectedToppingUid(null);
   };
+
+  const configuration = {
+    dessertType: 'cupcake',
+    cupcakeBox: {
+      boxSize,
+      packagingId,
+      cupcakes: cupcakes.slice(0, boxSize),
+    },
+    letter: letterData,
+  };
+
+  // A link is a snapshot, so hide it as soon as anything about the gift changes
+  const giftKey = JSON.stringify([configuration, passcode, revealAt]);
+  const savedGift = createdGift?.key === giftKey ? createdGift : null;
 
   const handleSaveAndGenerate = async () => {
     setIsSaving(true);
     setSaveError(null);
 
-    const configuration = {
-      dessertType: 'cupcake',
-      cupcakeBox: {
-        boxSize,
-        packagingId,
-        cupcakes: cupcakes.slice(0, boxSize),
-      },
-      letter: letterData,
-    };
-
     try {
       const result =
-        editGiftId && currentUser
-          ? await updateGift(editGiftId, {
-              recipient_name: letterData.recipientName || 'Someone Special',
-              sender_name: letterData.senderName || '',
-              occasion: 'Celebration',
-              reveal_at: revealAt ? new Date(revealAt).toISOString() : null,
-              ...(passcode ? { passcode } : {}),
-              configuration,
-            })
-          : await createGift({
+        await createGift({
               giftType: 'dessert',
               recipientName: letterData.recipientName || 'Someone Special',
               senderName: letterData.senderName || '',
               occasion: 'Celebration',
-              isPublic: true,
               revealAt: revealAt ? new Date(revealAt).toISOString() : null,
               passcode: passcode || null,
               configuration,
             });
 
       if (result?.success && result.gift) {
-        setSavedGift(result.gift);
+        setCreatedGift({ ...result.gift, key: giftKey });
       } else {
-        setSavedGift(null);
+        setCreatedGift(null);
         setSaveError(result?.error || 'Could not save this cupcake gift.');
       }
     } catch (err) {
-      setSavedGift(null);
+      setCreatedGift(null);
       setSaveError(err.message || 'Unexpected error saving cupcake collection.');
     } finally {
       setIsSaving(false);
@@ -413,7 +380,7 @@ export const CupcakeMaker = ({ currentUser }) => {
                           <CupcakeIllustration
                             cupcake={activeCupcake}
                             index={selectedCupcakeIndex}
-                            scale={1.7}
+                            scale={2.5}
                             onChangeToppings={updateActiveCupcakeToppings}
                             selectedToppingUid={selectedToppingUid}
                             onSelectTopping={setSelectedToppingUid}
@@ -429,11 +396,7 @@ export const CupcakeMaker = ({ currentUser }) => {
                                 type="button"
                                 onClick={() =>
                                   updateActiveCupcakeToppings(
-                                    activeToppings.map((t, i) => ({
-                                      ...t,
-                                      nx: i === 0 ? 0 : i % 2 === 1 ? -0.4 : 0.4,
-                                      ny: i === 0 ? -0.28 : 0.14,
-                                    }))
+                                    arrangeCupcakeToppings(activeToppings, activeCupcake.pipingStyle, { force: true })
                                   )
                                 }
                                 style={{
@@ -446,15 +409,16 @@ export const CupcakeMaker = ({ currentUser }) => {
                                   display: 'inline-flex',
                                   alignItems: 'center',
                                   gap: '4px',
+                                  whiteSpace: 'nowrap',
                                 }}
                               >
                                 <RotateCcw size={11} />
-                                <span>Reset</span>
+                                <span>Auto-align</span>
                               </button>
                             )}
                           </div>
                           <p style={{ fontSize: '0.78rem', color: '#655A5B', margin: '4px 0 10px', lineHeight: 1.4 }}>
-                            Drag toppings inside the dashed buttercream perimeter on the preview, or remove individual toppings below.
+                            Toppings settle neatly by themselves. Drag any of them to place it by hand, or tap Auto-align to tidy up.
                           </p>
                           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                             {activeToppings.length === 0 ? (
@@ -644,12 +608,13 @@ export const CupcakeMaker = ({ currentUser }) => {
                           Add Frosting Toppings ({activeToppings.length} / 4)
                         </label>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(145px, 1fr))', gap: '8px' }}>
-                          {TOPPINGS_CONFIG.slice(0, 8).map((t) => {
+                          {TOPPINGS_CONFIG.filter((t) => t.id !== 'chocolate_drizzle').map((t) => {
                             const hasIt = activeToppings.some((item) => item.id === t.id);
                             return (
                               <button
                                 key={t.id}
                                 type="button"
+                                disabled={activeToppings.length >= 4}
                                 onClick={() => handleAddCupcakeTopping(t.id)}
                                 style={{
                                   padding: '7px 9px',
@@ -754,13 +719,11 @@ export const CupcakeMaker = ({ currentUser }) => {
                         revealAt={revealAt}
                         onRevealAtChange={setRevealAt}
                         savedGift={savedGift}
-                        isEditing={Boolean(editGiftId)}
                         isSaving={isSaving}
                         saveError={saveError}
                         onSave={handleSaveAndGenerate}
-                        onNavigateGift={() => navigate(`/gift/${savedGift.public_slug}`)}
-                        onNavigateDashboard={() => navigate('/my-creations')}
-                        saveButtonLabel="Save & Generate Cupcake Link"
+                        onNavigateGift={() => navigate(savedGift.path)}
+                        saveButtonLabel="Create Cupcake Link"
                       />
                     </div>
                   )}

@@ -40,7 +40,7 @@ export function Router({ children }) {
     } else {
       window.history.pushState({}, '', to);
     }
-    setCurrentPath(to.split('?')[0]);
+    setCurrentPath(to.split(/[?#]/)[0]);
     if (!options.preventScroll) {
       window.scrollTo(0, 0);
     }
